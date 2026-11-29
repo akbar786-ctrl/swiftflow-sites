@@ -10,7 +10,7 @@ import os
 import sys
 
 from openpyxl import Workbook
-from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
+from openpyxl.styles import Alignment, Border, Font, PatternFill, Protection, Side
 
 HERE = os.path.dirname(os.path.abspath(__file__))
 OUT = os.path.join(HERE, "output", "EURO_2028_Guidance_Sheet.xlsx")
@@ -35,9 +35,9 @@ INSTRUCTIONS = [
     "Day -1, Match Day and Match Day +1.",
     "Wider Tournament Resource: what your force needs on a TYPICAL tournament day when there is no fixture in your "
     "area, at each risk level.",
-    "For every line you use, complete every white cell: Total Officers required, Opportunity Cost (hours per "
-    "officer) and Chargeable Hours (hours per officer). Costs are calculated from the hours - if hours are blank, no "
-    "cost is counted for that line.",
+    "For every line and day you use, complete every white cell: Total Officers required, Opportunity Cost (hours "
+    "per officer) and Chargeable Hours (hours per officer). Enter 0 where there are none. Once one cell for a day is "
+    "filled, the other white cells for that day turn red until they are completed.",
     "Only type in the white cells. Grey hatched cells are not required for that resource, rank or day and are "
     "locked (see 'Locked cells' below).",
     "Do not insert, delete, move or rename rows, columns or tabs - the returns are read automatically and any change "
@@ -46,13 +46,13 @@ INSTRUCTIONS = [
 ]
 DEADLINE = "Returns should be provided by [DATE / TIME - TBC] to [EMAIL ADDRESS - TBC]."
 NOTES = [
-    ("PSU / Serial Configurations (top of each tab)",
-     "Enter how many officers of each rank make up ONE unit - for example a Level 2 PSU of 1 Inspector, 3 Sergeants "
-     "and 21 Constables is entered as 1, 3 and 21. Then, in the Public Order / Public Safety section, enter the NUMBER "
-     "of PSUs or BDUs required. Officers are calculated as number of units x officers per unit, so both parts must "
-     "be completed. Configurations left blank mean your PSUs cannot be counted or costed. Hours are entered on the "
-     "configuration lines (per officer); on the PSU / BDU number lines only the number of units is needed, so the "
-     "hours cells there are hatched."),
+    ("PSU / Serial Configurations (own tab)",
+     "On the PSU Configurations tab, enter how many officers of each rank make up ONE of your Level 2 PSUs and ONE of "
+     "your Level 3 BDUs - for example 1 Inspector, 3 Sergeants and 21 Constables is entered as 1, 3 and 21. You only "
+     "enter this once. Then, on the Public Order / Public Safety lines of each tab, enter the NUMBER of units in "
+     "'Total Officers required' and the hours PER OFFICER in Opportunity Cost and Chargeable Hours. Officers are "
+     "calculated as number of units x officers per unit, so both parts must be completed. Mutual aid PSUs / BDUs: "
+     "enter the number of units only - they are costed as a package per unit, so their hours cells are hatched."),
     ("Match Day only and Non-Match Day resources",
      "Resources marked (Match Day) or (Match Day Only) are completed in the Match Day columns only. Resources marked "
      "(Non-Match Day) are completed in the Match Day -2, Match Day -1 and Match Day +1 columns only. Location-based "
@@ -63,8 +63,8 @@ NOTES = [
                      "open for every rank and origin); and Opportunity Cost for all other Mutual Aid lines (only "
                      "Chargeable Hours are costed for mutual aid, including Mutual Aid Inspectors). On Additional "
                      "Resources lines the same rules apply automatically once you choose the origin and rank."),
-    ("Missing hours", "If you enter a number of officers, any hours cell on that day that is still blank turns red. "
-                      "Complete it (0 if none) so the line can be costed."),
+    ("Missing figures", "Once any white cell for a day on a line is filled, the other white cells for that day turn "
+                        "red until they are completed (enter 0 if none), so the line can be counted and costed."),
     ("Blank or zero",
      "Leave a line blank if you do not need that resource. If you need officers but no chargeable (extra) hours, "
      "enter 0 - do not leave it blank - so we know it has not been missed."),
@@ -93,31 +93,43 @@ FIELDS = [
                         "forces.", "Pre-filled (choose on Additional Resources lines)"),
     ("Rank", "The rank of the officers on that line (Inspector, Sergeant, Constable ...). On PSU lines: the unit "
              "type (Level 2 PSU / Level 3 BDU).", "Pre-filled (choose on Additional Resources lines)"),
-    ("Total Officers required", "Number of officers (or, on PSU / BDU lines, number of units) needed that day.",
+    ("Total Officers required", "Number of officers needed that day. On PSU / BDU lines: the NUMBER OF UNITS.",
      "ESSENTIAL - whole number"),
     ("Opportunity Cost", "Normal rostered (tour of duty) hours per officer for that day - the time officers are "
-                         "taken away from other duties.", "ESSENTIAL - hours per officer (force supplied, and all "
-                                                          "In Stadium lines)"),
-    ("Chargeable Hours", "Extra / overtime hours per officer for that day. Drives the cost.", "ESSENTIAL - hours "
-     "per officer; 0 if none (locked for Force Supplied Inspectors and In Stadium)"),
+                         "taken away from their usual duties. Any hours that are not chargeable go here.",
+     "ESSENTIAL - hours per officer; 0 if none (locked for Mutual Aid, except In Stadium)"),
+    ("Chargeable Hours", "Extra (overtime) hours per officer for that day caused by EURO 2028: planning, the event "
+                         "itself or follow-up work (e.g. post-event investigations); overtime for match day resources; "
+                         "and, for Mutual Aid officers, all hours worked including travel and briefing time.",
+     "ESSENTIAL - hours per officer; 0 if none (locked for Force Supplied Inspectors and In Stadium)"),
     ("Match Day -2 / -1 / Match Day / +1", "Two days before, the day before, the day of and the day after the "
                                            "fixture.", "Match Day tab"),
     ("Low / Medium / High / Super High", "Risk level of the fixture or tournament day.", "Complete every level"),
-    ("PSU / Serial Configurations", "Officers of each rank in ONE PSU / BDU (e.g. 1 / 3 / 21).",
-     "ESSENTIAL if you request any PSUs / BDUs"),
+    ("PSU Configurations tab", "Officers of each rank in ONE Level 2 PSU / Level 3 BDU (e.g. 1 / 3 / 21).",
+     "ESSENTIAL if you request any force supplied PSUs / BDUs"),
 ]
 CHECKLIST = [
     "Every risk level (Low, Medium, High, Super High) completed.",
-    "PSU / Serial Configurations completed for every PSU / BDU type you have requested.",
-    "Every line with officers has all its white hours cells completed (0 if no extra hours).",
+    "Your details completed at the top of this tab.",
+    "PSU Configurations tab completed (Status shows OK) for every PSU / BDU type you have requested.",
+    "No red cells remain - 0 entered where there are no hours.",
     "Nothing typed in hatched cells; no rows, columns or tabs added, removed or renamed.",
     "Additional Resources lines have a description, origin and rank.",
     "File saved as your force name and sent by the deadline.",
 ]
 
 
-TABS = {False: "Complete the Match Day Resource and Wider Tournament Resource tabs.",
-        True: "Complete the Match Day Resource, Wider Tournament Resource and Pan London tabs."}
+TABS = {False: "Complete Your details (above), the PSU Configurations tab if you need any PSUs / BDUs, then the "
+               "Match Day Resource and Wider Tournament Resource tabs.",
+        True: "Complete Your details (above), the PSU Configurations tab if you need any PSUs / BDUs, then the "
+              "Match Day Resource, Wider Tournament Resource and Pan London tabs."}
+DETAILS = [("Force", "Return_Force", "Your force name"), ("Completed by", "Return_CompletedBy", "Name and role"),
+           ("Contact email", "Return_Email", ""), ("Contact phone", "Return_Phone", ""),
+           ("Date completed", "Return_Date", "dd/mm/yyyy"),
+           ("Version", "Return_Version", "1 for your first return; 2, 3 ... if you send an update")]
+TEMPLATE_VERSION = "3.0"
+HATCH_KEY = ("lightDown", "BFBFBF", "F2F2F2")
+RETURN_CELLS = {}
 PAN_LONDON = ("Pan London tab", "Complete in the same way as the Wider Tournament Resource tab - Number required, "
               "Opportunity Cost and Chargeable Hours at each risk level - for the London-wide resources supporting "
               "the fixtures at Wembley Stadium and Tottenham Hotspur Stadium.")
@@ -144,6 +156,8 @@ def build(out=OUT, met=False):
     ws["B1"].alignment = Alignment(vertical="center")
     fill_row(1, NAVY)
     ws.row_dimensions[1].height = 34
+    ws["B2"] = f"Template version {TEMPLATE_VERSION}"
+    ws["B2"].font = Font(name=FONT, size=9, italic=True, color="808080")
     ws["D2"] = "OFFICIAL"
     ws["D2"].font = Font(name=FONT, size=11, bold=True, color=RED)
     ws["D2"].alignment = Alignment(horizontal="right")
@@ -167,6 +181,26 @@ def build(out=OUT, met=False):
         ws.row_dimensions[r].height = height or max(16, 15 * (len(t) // 150 + 1))
         r += 1
 
+    heading("Your details (please complete):")
+    RETURN_CELLS.clear()
+    for label, name, hint in DETAILS:
+        a = ws.cell(r, 2, label)
+        a.font = Font(name=FONT, size=11, bold=True)
+        a.fill = PatternFill("solid", fgColor="DDEBF7")
+        a.border = BOX
+        b = ws.cell(r, 3)
+        b.fill = PatternFill("solid", fgColor="FFF2CC")
+        b.border = BOX
+        b.font = Font(name=FONT, size=11)
+        b.protection = Protection(locked=False)
+        if name == "Return_Date":
+            b.number_format = "dd/mm/yyyy"
+        if hint:
+            h = ws.cell(r, 4, hint)
+            h.font = Font(name=FONT, size=9, italic=True, color="808080")
+        RETURN_CELLS[name] = f"$C${r}"
+        ws.row_dimensions[r].height = 18
+        r += 1
     heading("Overview:")
     for t in OVERVIEW:
         text(t)
@@ -203,11 +237,12 @@ def build(out=OUT, met=False):
         ws.row_dimensions[r].height = max(16, 15 * max(len(d) // 70 + 1, len(w) // 38 + 1, len(f) // 34 + 1))
         r += 1
     heading("Colour key:")
-    for label, colour, pattern in (("Type here", "FFFFFF", None), ("Not required - locked", "D9D9D9", "lightGray"),
-                                   ("Missing hours - please complete", "FFC7CE", None),
+    for label, colour, pattern in (("Type here", "FFFFFF", None), ("Your details - type here", "FFF2CC", None),
+                                   ("Not required - locked", HATCH_KEY[2], HATCH_KEY[0]),
+                                   ("Missing figures - please complete", "FFC7CE", None),
                                    ("Section heading - no entry", NAVY, None)):
         c = ws.cell(r, 2)
-        c.fill = PatternFill(patternType=pattern or "solid", fgColor="808080" if pattern else colour,
+        c.fill = PatternFill(patternType=pattern or "solid", fgColor=HATCH_KEY[1] if pattern else colour,
                              bgColor=colour if pattern else None) if pattern else PatternFill("solid", fgColor=colour)
         c.border = BOX
         ws.cell(r, 3, label).font = Font(name=FONT, size=11)
