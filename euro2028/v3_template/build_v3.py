@@ -54,8 +54,9 @@ PO_TEXT = ("Public Order / Public Safety  -  PSU / BDU lines: enter the NUMBER O
 
 
 # ------------------------------------------------------------------ row rules
-def classify(name, spec, ws):
-    """row -> dict(res, origin, rank, loc, hatch, line_type)."""
+def classify(name, spec, ws, psu_tab=True):
+    """row -> dict(res, origin, rank, loc, hatch, line_type). psu_tab=False keeps the original layout (configuration
+    rows in use at the top of each tab; PSU / BDU number lines take the number of units only)."""
     grid = F.label_grid(ws, spec["labels"], spec["rows"][0], spec["rows"][1])
     out = {}
     c0, c1 = spec["cfg"]
@@ -65,7 +66,7 @@ def classify(name, spec, ws):
         if len({overlay, loc, res, origin, rank} - {""}) == 1:      # section heading row
             continue
         days = range(spec["days"])
-        if c0 <= r <= c1:                                             # retired per-tab PSU configuration
+        if psu_tab and c0 <= r <= c1:                                 # retired per-tab PSU configuration
             out[r] = dict(res=res, origin=origin, rank=rank, loc=loc, line_type="RETIRED_PSU_CONFIG",
                           hatch={(d, m) for d in days for m in range(3)})
             continue
@@ -82,15 +83,16 @@ def classify(name, spec, ws):
         in_stadium = loc == "In Stadium"
         insp = rank in ("Inspector", "Detective Inspector")
         for d in days:
-            if unit and ma:
-                hatch |= {(d, 1), (d, 2)}                              # package: number of units only
+            if unit and (ma or not psu_tab):
+                hatch |= {(d, 1), (d, 2)}                              # number of units only
             elif in_stadium:
                 hatch.add((d, 2))
             elif ma:
                 hatch.add((d, 1))
             elif insp:
                 hatch.add((d, 2))
-        lt = ("PSU_UNITS_MA" if ma else "PSU_UNITS_FORCE") if unit else "OFFICER"
+        lt = ("PSU_UNITS_MA" if ma else "PSU_UNITS_FORCE") if unit else \
+            ("PSU_CONFIG" if spec["cfg"][0] <= r <= spec["cfg"][1] else "OFFICER")
         out[r] = dict(res=res, origin=origin, rank=rank, loc=loc, hatch=hatch, line_type=lt)
     return out
 
@@ -158,10 +160,10 @@ def missing_rules(sheet, spec, dxf, first_prio):
                      first_prio + m)
 
 
-def process_sheet(name, spec, ws, sheet, st, dxf):
+def process_sheet(name, spec, ws, sheet, st, dxf, psu_tab=True):
     c0, c1, days = spec["c0"], spec["c1"], spec["days"]
     per_risk = days * 3
-    rows = classify(name, spec, ws)
+    rows = classify(name, spec, ws, psu_tab)
     hatch_fill = st.add_fill(*HATCH)
     tint_fill = {}
 
@@ -251,15 +253,16 @@ def process_sheet(name, spec, ws, sheet, st, dxf):
                      "This cell is not required for this resource, rank or day. Please leave it blank.")
     # 5. missing figures
     missing_rules(sheet, spec, dxf, 3)
-    # 6. retire the old configuration block (rows kept, hidden)
-    for r in range(spec["cfg"][0], spec["cfg"][1] + 1):
-        sheet.cell(r, spec["labels"][0])
-        sheet.rows[r].set("hidden", "1")
-    # 7. Public Order heading text
-    hr_, hc_ = merged_top_left(ws, spec["po_head"], spec["labels"][2])
-    sheet.set_text(hr_, hc_, PO_TEXT)
-    sheet.rows[hr_].set("ht", "33")
-    sheet.rows[hr_].set("customHeight", "1")
+    if psu_tab:
+        # 6. retire the old configuration block (rows kept, hidden)
+        for r in range(spec["cfg"][0], spec["cfg"][1] + 1):
+            sheet.cell(r, spec["labels"][0])
+            sheet.rows[r].set("hidden", "1")
+        # 7. Public Order heading text
+        hr_, hc_ = merged_top_left(ws, spec["po_head"], spec["labels"][2])
+        sheet.set_text(hr_, hc_, PO_TEXT)
+        sheet.rows[hr_].set("ht", "33")
+        sheet.rows[hr_].set("customHeight", "1")
     # 8. Resource ID / Line type (hidden)
     idc, ltc = spec["id_cols"]
     hdr = spec["head_rows"][0]
@@ -478,17 +481,17 @@ def add_names(files, names):
     files["xl/workbook.xml"] = wb.encode()
 
 
-def build(src, out, met):
+def build(src, out, met, psu_tab=True, version=VERSION):
     z = zipfile.ZipFile(src)
     files = {n: z.read(n) for n in z.namelist()}
     wbr = openpyxl.load_workbook(src)
     gbuf = os.path.join(HERE, "output", "_g.xlsx")
-    G.build(gbuf, met=met)
+    G.build(gbuf, met=met, psu_tab=psu_tab, version=version)
     gwb = openpyxl.load_workbook(gbuf)
     os.remove(gbuf)
     gpart = inject.sheet_part(files, "Guidance")
     files[gpart] = openpyxl_sheet_xml(files, gwb)
-    psu_xml = openpyxl_sheet_xml(files, psu_sheet(met))
+    psu_xml = openpyxl_sheet_xml(files, psu_sheet(met)) if psu_tab else None
     st = F.Styles(files["xl/styles.xml"])
     dxf = {"hatch": st.add_dxf(HATCH[0], HATCH[1], HATCH[2]),
            "missing": st.add_dxf("solid", "FFFFC7CE", font_color="FF9C0006", bold=True),
@@ -499,7 +502,7 @@ def build(src, out, met):
             continue
         part = inject.sheet_part(files, name)
         sheet = F.Sheet(files[part])
-        rows, hatched, ids = process_sheet(name, spec, wbr[name], sheet, st, dxf)
+        rows, hatched, ids = process_sheet(name, spec, wbr[name], sheet, st, dxf, psu_tab)
         summary[name] = dict(lines=len(rows), hatched=len(hatched), ids=len(ids))
         if name == "Match Day Resource":
             for i, (lab, color) in enumerate([("Low", "FF2E7D32"), ("Medium", "FFD4A017"), ("High", "FFBF5B04"),
@@ -512,26 +515,28 @@ def build(src, out, met):
     gs = F.Sheet(files[gpart])
     guidance_rules(gs)
     files[gpart] = gs.xml()
-    ps = F.Sheet(psu_xml)
-    psu_rules(ps, dxf)
-    psu_xml = ps.xml()
+    if psu_tab:
+        ps = F.Sheet(psu_xml)
+        psu_rules(ps, dxf)
+        psu_xml = ps.xml()
     files["xl/styles.xml"] = st.xml()
     sst = files["xl/sharedStrings.xml"].decode()
     sst = sst.replace("requered", "required").replace("Catagories", "Categories")
     files["xl/sharedStrings.xml"] = sst.encode()
     if not met:
         F.remove_sheet(files, "Pan London")
-    add_sheet(files, PSU_SHEET, psu_xml, 1)
+    if psu_tab:
+        add_sheet(files, PSU_SHEET, psu_xml, 1)
     F.drop_calc_chain(files)
     names = {n: f"Guidance!{ref}" for n, ref in G.RETURN_CELLS.items()}
-    names["Template_Version"] = f'"{VERSION}"'
-    names["PSU_Config"] = f"'{PSU_SHEET}'!$B${PSU_FIRST - 1}:$G${PSU_FIRST + len(UNIT_TYPES) - 1}"
+    names["Template_Version"] = f'"{version}"'
+    if psu_tab:
+        names["PSU_Config"] = f"'{PSU_SHEET}'!$B${PSU_FIRST - 1}:$G${PSU_FIRST + len(UNIT_TYPES) - 1}"
     for name, spec in SPECS.items():
         if name == "Pan London" and not met:
             continue
-        first = min(spec["labels"])
-        names[f"{spec['code']}_Data"] = (f"'{name}'!${L(first)}${spec['head_rows'][0]}:"
-                                         f"${L(spec['id_cols'][1])}${spec['add'][1]}")
+        # anchored at A1: grid row N = Excel row N, grid column N = Excel column N (Power BI relies on this)
+        names[f"{spec['code']}_Data"] = f"'{name}'!$A$1:${L(spec['id_cols'][1])}${spec['add'][1]}"
     add_names(files, names)
     wb = files["xl/workbook.xml"].decode()
     if "fullCalcOnLoad" not in wb:

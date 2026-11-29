@@ -128,6 +128,21 @@ DETAILS = [("Force", "Return_Force", "Your force name"), ("Completed by", "Retur
            ("Date completed", "Return_Date", "dd/mm/yyyy"),
            ("Version", "Return_Version", "1 for your first return; 2, 3 ... if you send an update")]
 TEMPLATE_VERSION = "3.0"
+# original layout (PSU / Serial configurations at the top of each tab, no PSU tab)
+ORIG_TABS = {False: "Complete Your details (above), then the Match Day Resource and Wider Tournament Resource tabs.",
+             True: "Complete Your details (above), then the Match Day Resource, Wider Tournament Resource and Pan "
+                   "London tabs."}
+ORIG_PSU_NOTE = (
+    "PSU / Serial Configurations (top of each tab)",
+    "Enter how many officers of each rank make up ONE unit - for example a Level 2 PSU of 1 Inspector, 3 Sergeants "
+    "and 21 Constables is entered as 1, 3 and 21 - with the hours each officer works (Opportunity Cost and "
+    "Chargeable Hours). Then, in the Public Order / Public Safety section, enter the NUMBER of PSUs or BDUs required. "
+    "Officers are calculated as number of units x officers per unit, so both parts must be completed. On the PSU / "
+    "BDU number lines only the number of units is needed, so the hours cells there are hatched. Mutual aid PSUs / "
+    "BDUs are costed as a package per unit.")
+ORIG_PSU_FIELD = ("PSU / Serial Configurations", "Officers of each rank in ONE PSU / BDU (e.g. 1 / 3 / 21), with "
+                  "hours per officer.", "ESSENTIAL if you request any force supplied PSUs / BDUs")
+ORIG_PSU_CHECK = "PSU / Serial Configurations completed for every PSU / BDU type you have requested."
 HATCH_KEY = ("lightDown", "BFBFBF", "F2F2F2")
 RETURN_CELLS = {}
 PAN_LONDON = ("Pan London tab", "Complete in the same way as the Wider Tournament Resource tab - Number required, "
@@ -135,7 +150,7 @@ PAN_LONDON = ("Pan London tab", "Complete in the same way as the Wider Tournamen
               "the fixtures at Wembley Stadium and Tottenham Hotspur Stadium.")
 
 
-def build(out=OUT, met=False):
+def build(out=OUT, met=False, psu_tab=True, version=None):
     wb = Workbook()
     ws = wb.active
     ws.title = "Guidance"
@@ -156,7 +171,7 @@ def build(out=OUT, met=False):
     ws["B1"].alignment = Alignment(vertical="center")
     fill_row(1, NAVY)
     ws.row_dimensions[1].height = 34
-    ws["B2"] = f"Template version {TEMPLATE_VERSION}"
+    ws["B2"] = f"Template version {version or TEMPLATE_VERSION}"
     ws["B2"].font = Font(name=FONT, size=9, italic=True, color="808080")
     ws["D2"] = "OFFICIAL"
     ws["D2"].font = Font(name=FONT, size=11, bold=True, color=RED)
@@ -205,11 +220,16 @@ def build(out=OUT, met=False):
     for t in OVERVIEW:
         text(t)
     heading("Instructions for forces:")
-    for i, t in enumerate([x.replace("%TABS%", TABS[met]) for x in INSTRUCTIONS], 1):
+    tabs = TABS if psu_tab else ORIG_TABS
+    notes = NOTES if psu_tab else [ORIG_PSU_NOTE] + NOTES[1:]
+    fields = FIELDS if psu_tab else FIELDS[:-1] + [ORIG_PSU_FIELD]
+    checklist = CHECKLIST if psu_tab else [ORIG_PSU_CHECK if t.startswith("PSU Configurations tab") else t
+                                           for t in CHECKLIST]
+    for i, t in enumerate([x.replace("%TABS%", tabs[met]) for x in INSTRUCTIONS], 1):
         text(f"{i}. {t}")
     text(DEADLINE, bold=True, color=RED)
     heading("Important notes and guidance:")
-    for title, t in NOTES[:1] + ([PAN_LONDON] if met else []) + NOTES[1:]:
+    for title, t in notes[:1] + ([PAN_LONDON] if met else []) + notes[1:]:
         c = ws.cell(r, 2, title)
         c.font = Font(name=FONT, size=11, bold=True)
         c.alignment = Alignment(wrap_text=True, vertical="top")
@@ -226,7 +246,7 @@ def build(out=OUT, met=False):
         c.fill = PatternFill("solid", fgColor=NAVY)
         c.border = BOX
     r += 1
-    for f, d, w in FIELDS:
+    for f, d, w in fields:
         for j, v in enumerate([f, d, w], 2):
             c = ws.cell(r, j, v)
             c.font = Font(name=FONT, size=10.5, bold=(j == 2 or "ESSENTIAL" in v and j == 4),
@@ -248,7 +268,7 @@ def build(out=OUT, met=False):
         ws.cell(r, 3, label).font = Font(name=FONT, size=11)
         r += 1
     heading("Before you submit - checklist:")
-    for t in CHECKLIST:
+    for t in checklist:
         text("[  ]  " + t)
     heading("Contacts:")
     text("NPoCC EURO 2028 Police Planning Team - [NAME / EMAIL / PHONE - TBC]", color=RED)

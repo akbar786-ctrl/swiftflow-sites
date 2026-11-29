@@ -1,0 +1,41 @@
+// EURO 2028 - DAX measures. Home > Enter data > table "Measures" > Load; then select the Measures table >
+// New measure > paste ONE line > Enter. Format the £ measures as Currency, 0 decimals.
+// "Officer deployments" = officers x days (one officer on duty for 3 days counts 3).
+// Legacy basis = chargeable cost + mutual aid PSU package (the old costing workbook).
+// Agreed basis = legacy basis + opportunity cost of In Stadium lines.
+
+// ---------- Match Day: ONE fixture at each risk level
+MD Officer Deployments = SUM ( MD_Fact[Officers] )
+MD PSUs Serials = SUM ( MD_Fact[PSUs / Serials] )
+MD Peak Day Officers = MAXX ( VALUES ( MD_Fact[Day] ), CALCULATE ( SUM ( MD_Fact[Officers] ) ) )
+MD Chargeable Hours = SUM ( MD_Fact[Chargeable hours total] )
+MD Opportunity Hours = SUM ( MD_Fact[Opportunity hours total] )
+MD Chargeable Cost = SUM ( MD_Fact[Chargeable cost] )
+MD Opportunity Cost = SUM ( MD_Fact[Opportunity cost] )
+MD Mutual Aid PSU Cost = SUM ( MD_Fact[Mutual aid PSU cost] )
+MD Cost (Legacy Basis) = SUM ( MD_Fact[Cost (legacy basis)] )
+MD Cost (Agreed Basis) = SUM ( MD_Fact[Cost (agreed basis)] )
+MD Mutual Aid Share = DIVIDE ( CALCULATE ( [MD Officer Deployments], MD_Fact[Supplied by] = "Mutual aid" ), [MD Officer Deployments] )
+
+// ---------- Match Day on real dates (needs the fixture list)
+Calendar Officer Deployments = SUM ( Calendar_Fact[Officers] )
+Calendar PSUs Serials = SUM ( Calendar_Fact[PSUs / Serials] )
+Calendar Cost (Legacy Basis) = SUM ( Calendar_Fact[Cost (legacy basis)] )
+Calendar Cost (Agreed Basis) = SUM ( Calendar_Fact[Cost (agreed basis)] )
+Calendar Opportunity Cost = SUM ( Calendar_Fact[Opportunity cost] )
+Calendar Peak Day Officers = MAXX ( VALUES ( DimDate[Date] ), [Calendar Officer Deployments] )
+
+// ---------- Wider Tournament and Pan London
+WT Daily Officers = SUM ( WT_Fact[Officers] )
+WT Daily Cost (Legacy Basis) = SUM ( WT_Fact[Cost (legacy basis)] )
+WT Officer Days (Tournament) = SUM ( WT_Fact[Officer days (tournament)] )
+WT Cost (Legacy Basis) = SUM ( WT_Fact[Cost legacy (tournament)] )
+WT Cost (Agreed Basis) = SUM ( WT_Fact[Cost agreed (tournament)] )
+WT Opportunity Cost = SUM ( WT_Fact[Opportunity cost (tournament)] )
+
+// ---------- Whole tournament and checks
+Tournament Cost (Legacy Basis) = [Calendar Cost (Legacy Basis)] + [WT Cost (Legacy Basis)]
+Tournament Cost (Agreed Basis) = [Calendar Cost (Agreed Basis)] + [WT Cost (Agreed Basis)]
+Tournament Opportunity Cost = [Calendar Opportunity Cost] + [WT Opportunity Cost]
+Forces Returned = DISTINCTCOUNT ( MD_Fact[Force] )
+Issues to Chase = COUNTROWS ( DataQuality ) + 0
