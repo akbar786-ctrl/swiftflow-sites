@@ -1,0 +1,233 @@
+"""Dataflow Gen2 (Power Query M), SQL check and starter DAX for the EURO 2028 Fabric build (Dec 2026).
+
+Source: forces' returns saved in one SharePoint folder. Output: lakehouse tables with lakehouse-friendly names.
+Tabs are recognised by name, so the Met's 'MD Wembley', 'WT Tottenham', 'Pan London' and other forces' 'MD' / 'WT' /
+'Match Day Resource' / 'Wider Tournament Resources' all work. The venue is the text after MD / WT in the tab name.
+"""
+
+QUERIES = [
+    ("1", "dim_force", "destination: new table dim_force", r'''
+// The six host forces. 'aliases' = words that identify the force in a return's FILE NAME (separate with ;).
+// expected_data_tabs = Match Day / Wider Tournament / Pan London tabs the force's template has.
+#table(
+    type table [force = text, short_name = text, main_venue = text, expected_data_tabs = Int64.Type, aliases = text, sort_order = Int64.Type],
+    {
+        {"Metropolitan Police Service", "MPS", "Wembley / Tottenham", 5, "Metropolitan;MPS;Met Police;MET", 1},
+        {"Greater Manchester Police", "GMP", "Manchester", 2, "Greater Manchester;GMP", 2},
+        {"Merseyside Police", "Merseyside", "Everton Stadium", 2, "Merseyside", 3},
+        {"Northumbria Police", "Northumbria", "St James' Park", 2, "Northumbria", 4},
+        {"West Midlands Police", "WMP", "Villa Park", 2, "West Midlands;WMP", 5},
+        {"South Wales Police", "SWP", "Cardiff", 2, "South Wales;SWP", 6}
+    })
+'''),
+    ("2", "fnTabInfo", "function - no destination", r'''
+// Tab name -> [page, venue].  page: MD, WT, PL or null (not a data tab).
+(TabName as text) as record =>
+let
+    n = Text.Trim(TabName),
+    l = Text.Lower(n),
+    page = if Text.Contains(l, "pan london") then "PL"
+        else if Text.StartsWith(l, "match day") or Text.StartsWith(l, "md") then "MD"
+        else if Text.StartsWith(l, "wider tournament") or Text.StartsWith(l, "wt") then "WT"
+        else null,
+    prefixes = {"match day resources", "match day resource", "match day", "wider tournament resources",
+        "wider tournament resource", "wider tournament", "md", "wt"},
+    p = List.First(List.Select(prefixes, each Text.StartsWith(l, _)), ""),
+    rest = Text.Trim(Text.Middle(n, Text.Length(p)), {" ", "-", "_", "(", ")"})
+in
+    [page = page, venue = if page = "PL" then "Pan London" else rest]
+'''),
+    ("3", "fnReadTab", "function - no destination", r'''
+// One tab of one return -> one row per line x risk x day with Officers, Opportunity and Chargeable.
+// Page: "MD" (Match Day), "WT" (Wider Tournament) or "PL" (Pan London).
+(Grid as table, Page as text) as table =>
+let
+    Base = Record.Field([
+        MD = [Labels = {3, 4, 5, 6}, First = 7, Days = 4, RankAt = 6],
+        WT = [Labels = {3, 4, 5, 6}, First = 7, Days = 1, RankAt = 6],
+        PL = [Labels = {1, null, 2, 3}, First = 4, Days = 1, RankAt = 3]], Page),
+    // safety: find the column headed "Rank" and shift every position if the sheet does not start at column A
+    RankCol = List.First(List.Select(Table.ColumnNames(Grid), (c) => List.Contains(List.Transform(
+        List.FirstN(Table.Column(Grid, c), 15), each try Text.Trim(Text.From(_)) otherwise ""), "Rank")), null),
+    Shift = if RankCol = null then 0 else Number.From(Text.AfterDelimiter(RankCol, "Column")) - Base[RankAt],
+    Col = (n) => if n = null then null else "Column" & Text.From(n + Shift),
+    Spec = [Labels = List.Transform(Base[Labels], Col), First = Base[First] + Shift, Days = Base[Days]],
+    DataCols = List.Transform({Spec[First] .. Spec[First] + Spec[Days] * 12 - 1}, each "Column" & Text.From(_)),
+    Indexed = Table.AddIndexColumn(Grid, "Line", 1, 1, Int64.Type),
+    Lab = Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(Indexed,
+        "Origin", each try Record.Field(_, Spec[Labels]{0}) otherwise null),
+        "Location", each if Spec[Labels]{1} = null then "N/A" else try Record.Field(_, Spec[Labels]{1}) otherwise null),
+        "Resource", each try Record.Field(_, Spec[Labels]{2}) otherwise null),
+        "Rank", each try Record.Field(_, Spec[Labels]{3}) otherwise null),
+    Kept = Table.SelectColumns(Lab, {"Line", "Origin", "Location", "Resource", "Rank"} & DataCols, MissingField.UseNull),
+    Filled = Table.FillDown(Kept, {"Origin", "Location", "Resource"}),
+    Clean = Table.TransformColumns(Filled, {{"Origin", Txt}, {"Location", Txt}, {"Resource", Txt}, {"Rank", Txt}}),
+    Lines = Table.SelectRows(Clean, each [Rank] <> "" and [Rank] <> "Rank"
+        and (Text.StartsWith([Origin], "Force") or Text.StartsWith([Origin], "Mutual"))),
+    Long = Table.UnpivotOtherColumns(Lines, {"Line", "Origin", "Location", "Resource", "Rank"}, "Col", "Raw"),
+    Num = Table.SelectRows(Table.AddColumn(Long, "Value", each try Number.From([Raw]) otherwise null), each [Value] <> null),
+    Off = Table.AddColumn(Num, "Offset", each Number.From(Text.AfterDelimiter([Col], "Column")) - Spec[First], Int64.Type),
+    Risk = Table.AddColumn(Off, "Risk", each {"Low", "Medium", "High", "Super High"}{Number.IntegerDivide([Offset], Spec[Days] * 3)}, type text),
+    Day = Table.AddColumn(Risk, "Day", each if Spec[Days] = 4
+        then {"MD-2", "MD-1", "MD", "MD+1"}{Number.IntegerDivide(Number.Mod([Offset], 12), 3)} else "WT", type text),
+    Meas = Table.AddColumn(Day, "Measure", each {"Officers", "Opportunity", "Chargeable"}{Number.Mod([Offset], 3)}, type text),
+    Sum = (t as table, m as text) => List.Sum(Table.SelectRows(t, (r) => r[Measure] = m)[Value]) ?? 0,
+    Wide = Table.Group(Meas, {"Line", "Origin", "Location", "Resource", "Rank", "Risk", "Day"}, {
+        {"Officers", each Sum(_, "Officers"), type number},
+        {"Opportunity", each Sum(_, "Opportunity"), type number},
+        {"Chargeable", each Sum(_, "Chargeable"), type number}}),
+    Txt = (x) => if x = null then "" else Text.Trim(Text.Replace(Text.From(x), "#(lf)", " "))
+in
+    Table.AddColumn(Wide, "Page", each Page, type text)
+'''),
+    ("4", "Returns", "no destination", r'''
+// EDIT THE TWO LINES BELOW: your SharePoint site address and the name of the folder holding the returns.
+let
+    SiteUrl = "https://YOURTENANT.sharepoint.com/sites/YOURSITE",
+    FolderName = "EURO2028 Returns",
+    Files = SharePoint.Files(SiteUrl, [ApiVersion = 15]),
+    InFolder = Table.SelectRows(Files, each Text.EndsWith(Text.TrimEnd([Folder Path], "/"), "/" & FolderName)
+        and Text.Lower([Extension]) = ".xlsx" and not Text.StartsWith([Name], "~$")),
+    // which host force is this file? (first force whose alias appears in the file name; else the file name itself)
+    Named = Table.AddColumn(InFolder, "force", (f) =>
+        let hits = Table.SelectRows(dim_force, (r) => List.AnyTrue(List.Transform(Text.Split(r[aliases], ";"),
+                each Text.Trim(_) <> "" and Text.Contains(Text.Lower(f[Name]), Text.Lower(Text.Trim(_))))))
+        in if Table.IsEmpty(hits) then Text.BeforeDelimiter(f[Name], ".", {0, RelativePosition.FromEnd}) else hits{0}[force],
+        type text),
+    Matched = Table.AddColumn(Named, "matched_host_force", each List.Contains(dim_force[force], [force]), type logical),
+    // if a force has sent more than one file, only the newest is used
+    Latest = Table.AddColumn(Matched, "used", (f) =>
+        f[Date modified] = List.Max(Table.SelectRows(Matched, each [force] = f[force])[Date modified]), type logical)
+in
+    Table.SelectColumns(Latest, {"force", "Name", "Date modified", "matched_host_force", "used", "Content"})
+'''),
+    ("5", "returns_lines", "destination: new table returns_lines", r'''
+// Every line of every used return: force x tab x line x risk x day, with officers and hours.
+let
+    Used = Table.SelectRows(Returns, each [used]),
+    PerFile = Table.AddColumn(Used, "Rows", (f) =>
+        let
+            Book = Excel.Workbook(f[Content], null, true),
+            Sheets = Table.SelectRows(Book, each [Kind] = "Sheet"),
+            Info = Table.AddColumn(Sheets, "Info", each fnTabInfo([Name])),
+            Data = Table.SelectRows(Info, each [Info][page] <> null),
+            Default = List.First(Table.SelectRows(dim_force, each [force] = f[force])[main_venue], ""),
+            Read = Table.AddColumn(Data, "R", (s) =>
+                let t = fnReadTab(s[Data], s[Info][page]) in
+                Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(t,
+                    "venue", each if s[Info][venue] = "" then Default else s[Info][venue], type text),
+                    "tab", each Text.Trim(s[Name]), type text),
+                    "force", each f[force], type text),
+                    "file_name", each f[Name], type text),
+                    "file_modified", each DateTime.From(f[Date modified]), type datetime))
+        in
+            Table.Combine(Read[R])),
+    All = Table.Combine(PerFile[Rows]),
+    Rk = (r as text) as text => let t = Text.Trim(r) in
+        if List.Contains({"Sergeants", "Segeant", "Seargant", "Sgt"}, t) then "Sergeant"
+        else if List.Contains({"Constables", "PC", "PCs"}, t) then "Constable"
+        else if t = "ACC" then "Assistant Chief Constable" else t,
+    A1 = Table.AddColumn(All, "rank_clean", each Rk([Rank]), type text),
+    A2 = Table.AddColumn(A1, "supplied_by", each if Text.StartsWith([Origin], "Mutual") then "Mutual aid" else "Force supplied", type text),
+    A3 = Table.AddColumn(A2, "unit", each
+        if Text.Contains([Resource], "Level 3 Public Order") then "BDU"
+        else if Text.Contains([Resource], "PSU Commander") or Text.Contains([Resource], "Level 2 PSU") then "PSU"
+        else null, type nullable text),
+    // number of PSUs / BDUs = officers on the Inspector line of a PSU / BDU block (e.g. 3/9/63 = 3 PSUs)
+    A4 = Table.AddColumn(A3, "units", each if [unit] <> null and [rank_clean] = "Inspector" then [Officers] else 0, type number),
+    A5 = Table.AddColumn(A4, "opportunity_hours_total", each [Officers] * [Opportunity], type number),
+    A6 = Table.AddColumn(A5, "chargeable_hours_total", each [Officers] * [Chargeable], type number),
+    A7 = Table.AddColumn(A6, "page_name", each Record.Field([MD = "Match Day", WT = "Wider Tournament", PL = "Pan London"], [Page]), type text),
+    A8 = Table.AddColumn(A7, "loaded_at", each DateTimeZone.RemoveZone(DateTimeZone.UtcNow()), type datetime),
+    Ren = Table.RenameColumns(A8, {{"Line", "line_no"}, {"Origin", "origin"}, {"Location", "location"},
+        {"Resource", "resource"}, {"Rank", "rank_as_entered"}, {"rank_clean", "rank"}, {"Risk", "risk"}, {"Day", "day"},
+        {"Officers", "officers"}, {"Opportunity", "opportunity_hours"}, {"Chargeable", "chargeable_hours"}, {"Page", "page"}}),
+    Out = Table.SelectColumns(Ren, {"force", "venue", "tab", "page", "page_name", "line_no", "origin", "supplied_by",
+        "location", "resource", "rank", "rank_as_entered", "unit", "risk", "day", "officers", "opportunity_hours",
+        "chargeable_hours", "units", "opportunity_hours_total", "chargeable_hours_total", "file_name", "file_modified", "loaded_at"})
+in
+    Table.TransformColumnTypes(Out, {{"line_no", Int64.Type}, {"officers", type number}, {"opportunity_hours", type number},
+        {"chargeable_hours", type number}, {"units", type number}})
+'''),
+    ("6", "returns_files", "destination: new table returns_files", r'''
+// One row per file in the folder: which force, which tabs were found, how many lines, whether it was used.
+let
+    Tabs = Table.AddColumn(Returns, "data_tabs", each
+        let names = List.Transform(Table.SelectRows(Excel.Workbook([Content], null, true), each [Kind] = "Sheet")[Name], Text.Trim)
+        in Text.Combine(List.Select(names, each fnTabInfo(_)[page] <> null), "; "), type text),
+    Count = Table.AddColumn(Tabs, "data_tab_count", each if [data_tabs] = "" then 0 else List.Count(Text.Split([data_tabs], "; ")), Int64.Type),
+    Expected = Table.AddColumn(Count, "expected_data_tabs", (f) =>
+        List.First(Table.SelectRows(dim_force, each [force] = f[force])[expected_data_tabs], null), type nullable number),
+    Sums = Table.Group(returns_lines, {"file_name"}, {{"lines", each Table.RowCount(_), Int64.Type},
+        {"officers", each List.Sum([officers]), type number}}),
+    J = Table.NestedJoin(Expected, {"Name"}, Sums, {"file_name"}, "S", JoinKind.LeftOuter),
+    X = Table.ExpandTableColumn(J, "S", {"lines", "officers"}),
+    Z = Table.TransformColumns(X, {{"lines", each _ ?? 0, Int64.Type}, {"officers", each _ ?? 0, type number}}),
+    R = Table.RenameColumns(Table.RemoveColumns(Z, {"Content"}), {{"Name", "file_name"}, {"Date modified", "file_modified"}}),
+    T = Table.TransformColumnTypes(R, {{"file_modified", type datetime}, {"expected_data_tabs", Int64.Type}})
+in
+    Table.AddColumn(T, "loaded_at", each DateTimeZone.RemoveZone(DateTimeZone.UtcNow()), type datetime)
+'''),
+    ("7", "data_quality", "destination: new table data_quality", r'''
+// Things to chase. severity "Check" = needs action; "Info" = for awareness. No rows = clean.
+let
+    L = returns_lines,
+    I1 = Table.AddColumn(L, "issue", each
+        if [officers] < 0 or [opportunity_hours] < 0 or [chargeable_hours] < 0 then "Negative number"
+        else if [officers] = 0 and ([opportunity_hours] > 0 or [chargeable_hours] > 0) then "Hours entered but no officers"
+        else if [opportunity_hours] > 24 or [chargeable_hours] > 24 then "More than 24 hours per officer"
+        else if [officers] <> Number.Round([officers]) then "Officers not a whole number"
+        else null, type nullable text),
+    FromLines = Table.SelectColumns(Table.SelectRows(I1, each [issue] <> null),
+        {"force", "tab", "line_no", "resource", "rank", "risk", "day", "issue"}),
+    F = returns_files,
+    FromFiles = Table.Combine({
+        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each not [matched_host_force]), "issue",
+            each "File name does not identify a host force: add an alias in dim_force or rename the file"), {"force", "file_name", "issue"}),
+        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [matched_host_force] and not [used]), "issue",
+            each "Older copy ignored (a newer file from this force is used)"), {"force", "file_name", "issue"}),
+        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [used] and [expected_data_tabs] <> null
+            and [data_tab_count] < [expected_data_tabs]), "issue",
+            each "Expected " & Text.From([expected_data_tabs]) & " data tabs, found " & Text.From([data_tab_count]) & ": " & [data_tabs]),
+            {"force", "file_name", "issue"}),
+        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [used] and [lines] = 0), "issue",
+            each "Return has no figures entered"), {"force", "file_name", "issue"})}),
+    Received = List.Distinct(Table.SelectRows(F, each [used])[force]),
+    NoReturn = Table.FromRecords(List.Transform(List.Select(dim_force[force], each not List.Contains(Received, _)),
+        each [force = _, issue = "No return received yet"])),
+    All = Table.Combine({FromLines, FromFiles, NoReturn}),
+    Sev = Table.AddColumn(All, "severity", each if Text.StartsWith([issue], "Older copy") then "Info" else "Check", type text),
+    Out = Table.SelectColumns(Sev, {"severity", "force", "file_name", "tab", "line_no", "resource", "rank", "risk", "day", "issue"}, MissingField.UseNull)
+in
+    Table.TransformColumnTypes(Out, {{"severity", type text}, {"force", type text}, {"file_name", type text}, {"tab", type text},
+        {"line_no", Int64.Type}, {"resource", type text}, {"rank", type text}, {"risk", type text}, {"day", type text}, {"issue", type text}})
+'''),
+    ("8", "dim_risk", "destination: new table dim_risk", r'''
+#table(type table [risk = text, risk_order = Int64.Type], {{"Low", 1}, {"Medium", 2}, {"High", 3}, {"Super High", 4}})
+'''),
+    ("9", "dim_day", "destination: new table dim_day", r'''
+#table(type table [day = text, day_name = text, day_order = Int64.Type], {{"MD-2", "Match Day -2", 1},
+    {"MD-1", "Match Day -1", 2}, {"MD", "Match Day", 3}, {"MD+1", "Match Day +1", 4}, {"WT", "Tournament day", 5}})
+'''),
+]
+
+SQL_CHECK = r'''SELECT force, page, COUNT(*) AS line_rows, SUM(officers) AS officers, SUM(units) AS units
+FROM returns_lines
+GROUP BY force, page
+ORDER BY force, page;'''
+
+DAX = [
+    ("Officers", "SUM ( returns_lines[officers] )", "Whole number"),
+    ("MD Officers", 'CALCULATE ( [Officers], returns_lines[page] = "MD" )', "Whole number"),
+    ("WT Daily Officers", 'CALCULATE ( [Officers], returns_lines[page] IN { "WT", "PL" } )', "Whole number"),
+    ("PSUs", 'CALCULATE ( SUM ( returns_lines[units] ), returns_lines[unit] = "PSU" )', "Whole number"),
+    ("BDUs", 'CALCULATE ( SUM ( returns_lines[units] ), returns_lines[unit] = "BDU" )', "Whole number"),
+    ("Mutual Aid Officers", 'CALCULATE ( [Officers], returns_lines[supplied_by] = "Mutual aid" )', "Whole number"),
+    ("Mutual Aid %", "DIVIDE ( [Mutual Aid Officers], [Officers] )", "Percentage"),
+    ("Chargeable Hours", "SUM ( returns_lines[chargeable_hours_total] )", "Whole number"),
+    ("Opportunity Hours", "SUM ( returns_lines[opportunity_hours_total] )", "Whole number"),
+    ("Host Forces", "COUNTROWS ( dim_force )", "Whole number"),
+    ("Forces Returned", "CALCULATE ( DISTINCTCOUNT ( returns_files[force] ), returns_files[used] = TRUE (), "
+                        "returns_files[matched_host_force] = TRUE () ) + 0", "Whole number"),
+    ("Issues to Chase", 'CALCULATE ( COUNTROWS ( data_quality ), data_quality[severity] = "Check" ) + 0', "Whole number"),
+]
