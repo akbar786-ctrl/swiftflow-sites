@@ -180,26 +180,21 @@ let
         else if [officers] = 0 and ([opportunity_hours] > 0 or [chargeable_hours] > 0) then "Hours entered but no officers"
         else if [opportunity_hours] > 24 or [chargeable_hours] > 24 then "More than 24 hours per officer"
         else if [officers] <> Number.Round([officers]) then "Officers not a whole number"
-        else null, type nullable text),
-    FromLines = Table.SelectColumns(Table.SelectRows(I1, each [issue] <> null),
-        {"force", "tab", "line_no", "resource", "rank", "risk", "day", "issue"}),
+        else null),
+    FromLines = Table.SelectRows(I1, each [issue] <> null),
     F = returns_files,
-    FromFiles = Table.Combine({
-        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each not [matched_host_force]), "issue",
-            each "File name does not identify a host force: add an alias in dim_force or rename the file"), {"force", "file_name", "issue"}),
-        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [matched_host_force] and not [used]), "issue",
-            each "Older copy ignored (a newer file from this force is used)"), {"force", "file_name", "issue"}),
-        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [used] and [expected_data_tabs] <> null
-            and [data_tab_count] < [expected_data_tabs]), "issue",
-            each "Expected " & Text.From([expected_data_tabs]) & " data tabs, found " & Text.From([data_tab_count]) & ": " & [data_tabs]),
-            {"force", "file_name", "issue"}),
-        Table.SelectColumns(Table.AddColumn(Table.SelectRows(F, each [used] and [lines] = 0), "issue",
-            each "Return has no figures entered"), {"force", "file_name", "issue"})}),
+    F1 = Table.AddColumn(F, "issue", each
+        if not [matched_host_force] then "File name does not identify a host force"
+        else if not [used] then "Older copy ignored"
+        else if [expected_data_tabs] <> null and [data_tab_count] < [expected_data_tabs] then "Missing data tabs - found: " & [data_tabs]
+        else if [lines] = 0 then "Return has no figures entered"
+        else null),
+    FromFiles = Table.SelectRows(F1, each [issue] <> null),
     Received = List.Distinct(Table.SelectRows(F, each [used])[force]),
-    NoReturn = Table.FromRecords(List.Transform(List.Select(dim_force[force], each not List.Contains(Received, _)),
-        each [force = _, issue = "No return received yet"])),
+    Missing = List.Select(dim_force[force], each not List.Contains(Received, _)),
+    NoReturn = Table.FromColumns({Missing, List.Repeat({"No return received yet"}, List.Count(Missing))}, {"force", "issue"}),
     All = Table.Combine({FromLines, FromFiles, NoReturn}),
-    Sev = Table.AddColumn(All, "severity", each if Text.StartsWith([issue], "Older copy") then "Info" else "Check", type text),
+    Sev = Table.AddColumn(All, "severity", each if [issue] = "Older copy ignored" then "Info" else "Check"),
     Out = Table.SelectColumns(Sev, {"severity", "force", "file_name", "tab", "line_no", "resource", "rank", "risk", "day", "issue"}, MissingField.UseNull)
 in
     Table.TransformColumnTypes(Out, {{"severity", type text}, {"force", type text}, {"file_name", type text}, {"tab", type text},
