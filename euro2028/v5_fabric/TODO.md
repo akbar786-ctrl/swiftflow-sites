@@ -7,7 +7,15 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - [ ] Upload South Wales, refresh (demo rehearsal) (10 min)
 - [ ] Scheduled refresh on DF_EURO2028_Returns (5 min)
 
-## Stage 2: costs and pay award (~2.5-3 hrs)
+## Costing rules agreed (16 Dec)
+- Rate cards vary per force (host-force officers costed at own force rates, by rank).
+- Pay award is national: one % per year, applied to every rate.
+- Mutual aid costed per deployment, not per match: travel-in + working days x daily rate + travel-out.
+  From daily mutual aid counts per venue (and rank): travel-ins = sum of rises day to day, travel-outs = sum of falls,
+  working days = sum of daily counts. Consecutive match windows therefore share one travel in/out.
+- Needs the calendar (Stage 3) first, so Stage 3 is built before Stage 2 cost measures.
+
+## Stage 2: costs and pay award (~3 hrs)
 - [ ] Rate card + answers: hours costed, multipliers, host vs mutual aid, non-pay, PSU/BDU, rule set, base year, award month
 - [ ] Rates workbook on SharePoint: rates, pay award by year, slider values
 - [ ] Dataflow: rate/award queries + cost columns on returns_lines (60 min)
