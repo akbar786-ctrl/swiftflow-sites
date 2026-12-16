@@ -1,0 +1,39 @@
+match_date,venue,host_force,stage,fixture
+2028-06-09,Cardiff,South Wales Police,Group,A1 v A2
+2028-06-14,Cardiff,South Wales Police,Group,A1 v A3
+2028-06-18,Cardiff,South Wales Police,Group,A4 v A1
+2028-06-21,Cardiff,South Wales Police,Group,F2 v F3
+2028-06-24,Cardiff,South Wales Police,Round of 16,1A v 2C
+2028-07-01,Cardiff,South Wales Police,Quarter-final,W40 v W38
+2028-06-10,Manchester,Greater Manchester Police,Group,B1 v B2
+2028-06-13,Manchester,Greater Manchester Police,Group,F3 v F4
+2028-06-16,Manchester,Greater Manchester Police,Group,D2 v D4
+2028-06-20,Manchester,Greater Manchester Police,Group,C4 v C1
+2028-06-25,Manchester,Greater Manchester Police,Round of 16,1C v 3D/E/F
+2028-06-11,Everton Stadium,Merseyside Police,Group,D3 v D4
+2028-06-14,Everton Stadium,Merseyside Police,Group,A2 v A4
+2028-06-17,Everton Stadium,Merseyside Police,Group,E2 v E4
+2028-06-20,Everton Stadium,Merseyside Police,Group,C2 v C3
+2028-06-24,Everton Stadium,Merseyside Police,Round of 16,2A v 2B
+2028-06-12,St James' Park,Northumbria Police,Group,E3 v E4
+2028-06-15,St James' Park,Northumbria Police,Group,C2 v C4
+2028-06-17,St James' Park,Northumbria Police,Group,F2 v F4
+2028-06-20,St James' Park,Northumbria Police,Group,D2 v D3
+2028-06-25,St James' Park,Northumbria Police,Round of 16,1B v 3A/D/E/F
+2028-06-11,Villa Park,West Midlands Police,Group,C3 v C4
+2028-06-15,Villa Park,West Midlands Police,Group,B2 v B4
+2028-06-20,Villa Park,West Midlands Police,Group,D4 v D1
+2028-06-27,Villa Park,West Midlands Police,Round of 16,1D v 2F
+2028-06-12,Tottenham,Metropolitan Police Service,Group,D1 v D2
+2028-06-15,Tottenham,Metropolitan Police Service,Group,C1 v C3
+2028-06-18,Tottenham,Metropolitan Police Service,Group,A2 v A3
+2028-06-21,Tottenham,Metropolitan Police Service,Group,E2 v E3
+2028-06-26,Tottenham,Metropolitan Police Service,Round of 16,2D v 2E
+2028-06-30,Tottenham,Metropolitan Police Service,Quarter-final,W39 v W37
+2028-06-11,Wembley,Metropolitan Police Service,Group,C1 v C2
+2028-06-14,Wembley,Metropolitan Police Service,Group,B1 v B3
+2028-06-16,Wembley,Metropolitan Police Service,Group,D1 v D3
+2028-06-19,Wembley,Metropolitan Police Service,Group,B4 v B1
+2028-07-04,Wembley,Metropolitan Police Service,Semi-final,W45 v W46
+2028-07-05,Wembley,Metropolitan Police Service,Semi-final,W47 v W48
+2028-07-09,Wembley,Metropolitan Police Service,Final,W49 v W50
