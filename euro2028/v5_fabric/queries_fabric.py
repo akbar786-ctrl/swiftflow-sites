@@ -60,7 +60,9 @@ let
         "Resource", each try Record.Field(_, Spec[Labels]{2}) otherwise null),
         "Rank", each try Record.Field(_, Spec[Labels]{3}) otherwise null),
     Kept = Table.SelectColumns(Lab, {"Line", "Origin", "Location", "Resource", "Rank"} & DataCols, MissingField.UseNull),
-    Filled = Table.FillDown(Kept, {"Origin", "Location", "Resource"}),
+    // cells showing #VALUE! / #REF! in a return are read as blank instead of stopping the load
+    NoErr = Table.ReplaceErrorValues(Kept, List.Transform(Table.ColumnNames(Kept), each {_, null})),
+    Filled = Table.FillDown(NoErr, {"Origin", "Location", "Resource"}),
     Clean = Table.TransformColumns(Filled, {{"Origin", Txt}, {"Location", Txt}, {"Resource", Txt}, {"Rank", Txt}}),
     Lines = Table.SelectRows(Clean, each [Rank] <> "" and [Rank] <> "Rank"
         and (Text.StartsWith([Origin], "Force") or Text.StartsWith([Origin], "Mutual"))),
