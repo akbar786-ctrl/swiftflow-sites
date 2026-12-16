@@ -215,13 +215,13 @@ GROUP BY force, page
 ORDER BY force, page;'''
 
 DAX = [
-    ("Officers", "SUM ( returns_lines[officers] )", "Whole number"),
-    ("MD Officers", 'CALCULATE ( [Officers], returns_lines[page] = "MD" )', "Whole number"),
-    ("WT Daily Officers", 'CALCULATE ( [Officers], returns_lines[page] IN { "WT", "PL" } )', "Whole number"),
+    ("Total Officers", "SUM ( returns_lines[officers] )", "Whole number"),
+    ("MD Officers", 'CALCULATE ( [Total Officers], returns_lines[page] = "MD" )', "Whole number"),
+    ("WT Daily Officers", 'CALCULATE ( [Total Officers], returns_lines[page] IN { "WT", "PL" } )', "Whole number"),
     ("PSUs", 'CALCULATE ( SUM ( returns_lines[units] ), returns_lines[unit] = "PSU" )', "Whole number"),
     ("BDUs", 'CALCULATE ( SUM ( returns_lines[units] ), returns_lines[unit] = "BDU" )', "Whole number"),
-    ("Mutual Aid Officers", 'CALCULATE ( [Officers], returns_lines[supplied_by] = "Mutual aid" )', "Whole number"),
-    ("Mutual Aid %", "DIVIDE ( [Mutual Aid Officers], [Officers] )", "Percentage"),
+    ("Mutual Aid Officers", 'CALCULATE ( [Total Officers], returns_lines[supplied_by] = "Mutual aid" )', "Whole number"),
+    ("Mutual Aid %", "DIVIDE ( [Mutual Aid Officers], [Total Officers] )", "Percentage"),
     ("Chargeable Hours", "SUM ( returns_lines[chargeable_hours_total] )", "Whole number"),
     ("Opportunity Hours", "SUM ( returns_lines[opportunity_hours_total] )", "Whole number"),
     ("Host Forces", "COUNTROWS ( dim_force )", "Whole number"),
