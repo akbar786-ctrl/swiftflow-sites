@@ -40,8 +40,10 @@ in
     ("3", "fnReadTab", "function - no destination", r'''
 // One tab of one return -> one row per line x risk x day with Officers, Opportunity and Chargeable.
 // Page: "MD" (Match Day), "WT" (Wider Tournament) or "PL" (Pan London).
-(Grid as table, Page as text) as table =>
+(GridIn as table, Page as text) as table =>
 let
+    // cells showing #VALUE! / #REF! in a return are read as blank instead of stopping the load
+    Grid = Table.ReplaceErrorValues(GridIn, List.Transform(Table.ColumnNames(GridIn), each {_, null})),
     Base = Record.Field([
         MD = [Labels = {3, 4, 5, 6}, First = 7, Days = 4, RankAt = 6],
         WT = [Labels = {3, 4, 5, 6}, First = 7, Days = 1, RankAt = 6],
@@ -60,7 +62,6 @@ let
         "Resource", each try Record.Field(_, Spec[Labels]{2}) otherwise null),
         "Rank", each try Record.Field(_, Spec[Labels]{3}) otherwise null),
     Kept = Table.SelectColumns(Lab, {"Line", "Origin", "Location", "Resource", "Rank"} & DataCols, MissingField.UseNull),
-    // cells showing #VALUE! / #REF! in a return are read as blank instead of stopping the load
     NoErr = Table.ReplaceErrorValues(Kept, List.Transform(Table.ColumnNames(Kept), each {_, null})),
     Filled = Table.FillDown(NoErr, {"Origin", "Location", "Resource"}),
     Clean = Table.TransformColumns(Filled, {{"Origin", Txt}, {"Location", Txt}, {"Resource", Txt}, {"Rank", Txt}}),
