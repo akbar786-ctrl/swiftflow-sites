@@ -16,6 +16,15 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - Any day with zero requirement = officers go home (travel out, then travel in again). No gap rule needed.
 - Mutual aid uses national figures (travel-in, daily, travel-out), not force rate cards. No distance variation.
 - Match-day deployment rule applies to MD pages only. WT resources are needed all tournament and are costed separately (method TBC).
+- Old WMP workbook reviewed (not stored in repo). Method it used:
+  - Host force: officers x EXTRA hours (= our chargeable_hours) x host overtime hourly rate by rank. Normal tour hours not costed.
+  - Mutual aid PSU: flat national rate per PSU per day (IDR subsistence + 5% admin, uplifted by pay award). Other mutual aid: MA hourly rate x hours.
+  - WT: daily cost at each risk level x number of tournament days at that risk.
+  - Pay award applied each September (rates for June 2028 = base 2025-26 x 2026 award x 2027 award).
+  - Quirks found: MA hourly uplift adds GDP deflator index and award (x1.06) instead of compounding; some force PSU Inspector rows uncosted;
+    in-stadium Inspectors priced at MA rate instead of host rate.
+- Planned Rates.xlsx (SharePoint, Reference folder): HostRates (force, rank, hourly OT), MutualAidRates (rank, hourly),
+  MutualAidUnit (unit, travel_in, daily, travel_out), PayAward (pay_year, effective_from, award_pct). Rate date 1 Jun 2028.
 - Needs the calendar (Stage 3) first, so Stage 3 is built before Stage 2 cost measures.
 
 ## Stage 2: costs and pay award (~3 hrs)
