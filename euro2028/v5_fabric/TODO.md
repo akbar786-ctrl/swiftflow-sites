@@ -13,9 +13,13 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - Mutual aid costed per deployment, not per match: travel-in + working days x daily rate + travel-out.
   From daily mutual aid counts per venue (and rank): travel-ins = sum of rises day to day, travel-outs = sum of falls,
   working days = sum of daily counts. Consecutive match windows therefore share one travel in/out.
+- Any day with zero requirement = officers go home (travel out, then travel in again). No gap rule needed.
+- Mutual aid uses national figures (travel-in, daily, travel-out), not force rate cards. No distance variation.
+- Match-day deployment rule applies to MD pages only. WT resources are needed all tournament and are costed separately (method TBC).
 - Needs the calendar (Stage 3) first, so Stage 3 is built before Stage 2 cost measures.
 
 ## Stage 2: costs and pay award (~3 hrs)
+- [ ] Mutual aid national figures (user sending 17 Dec)
 - [ ] Rate card + answers: hours costed, multipliers, host vs mutual aid, non-pay, PSU/BDU, rule set, base year, award month
 - [ ] Rates workbook on SharePoint: rates, pay award by year, slider values
 - [ ] Dataflow: rate/award queries + cost columns on returns_lines (60 min)
