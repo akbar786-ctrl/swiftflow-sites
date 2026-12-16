@@ -14,10 +14,12 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - [ ] Refresh and reconcile (15 min)
 - [ ] Cost measures + pay award what-if slider (30 min)
 
-## Stage 3: calendar (~1.5 hrs)
-- [ ] Fixture list (date, venue, matches, risk per day) on SharePoint
-- [ ] Date/fixture queries mapped to returns by venue, risk, day offset
-- [ ] Risk override slicer
+## Stage 3: calendar (~2 hrs)
+- [ ] Fixture list (date, venue, matches) + planned risk per date per venue, on SharePoint
+- [ ] daily_plan query: date x venue x every risk level, with MD-2/MD-1/MD/MD+1/WT mapped and is_planned flag
+- [ ] Join to returns_lines -> daily_lines (officers and cost per date)
+- [ ] Risk toggle: slicer on risk ("As planned" / Low / Medium / High / Super High) drives all figures
+- Decisions needed: WT on top of MD or instead of; overlap rule when match windows collide; budget figure for cost page
 
 ## Stage 4: colleague lakehouse (~1.5 hrs + their lead time)
 - [ ] Access request (Viewer on workspace or ReadAll on lakehouse)
@@ -27,6 +29,10 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 
 ## Stage 5: dashboard (~4-5 hrs)
 - [ ] Theme: #1E22AA, #00A3E0, #E40046, #00B140, text #0D0F4F
-- [ ] Pages: Overview, Calendar/Deployment, Costs, Data quality
+- [ ] Resources page mirroring management mock: header, calendar matrix (click to filter, Whole period / Specific dates buttons),
+      4 KPI cards (officer-days, busiest day, daily average, % of full call-out), daily stacked column (core / medium / high uplift),
+      officers by resource bars, days-at-each-risk bar, deployment sheet matrix (resource > rank by date) with function filter, search, risk buttons, reset
+- [ ] Costs page: same layout, cost measures, budget vs forecast
+- [ ] Returns + Data quality pages (admin)
 - [ ] Reconcile against expected results
 - [ ] Publish app
