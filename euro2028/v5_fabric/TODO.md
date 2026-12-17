@@ -2,6 +2,12 @@
 
 Demo: Thursday 24 December 2026. Times are hands-on estimates.
 
+## Progress (17 Dec)
+- [x] Rates.xlsx built in SharePoint Reference folder (5 sheets, provisional figures from old templates)
+- [x] Fixtures.xlsx built (Fixtures 38 rows, StageDefaults 5 rows); QF 30 Jun at Wembley
+- [ ] NEXT: dataflow queries Reference + fnSheet (given 17 Dec), then rates_* / fixtures / pay factor queries
+- [ ] Report page 1 (Returns) in Power BI Desktop, live-connected to SM_EURO2028
+
 ## Stage 1: finish basics (~30 min)
 - [ ] Report page 1 "Returns": 4 cards + data_quality table (15 min)
 - [ ] Upload South Wales, refresh (demo rehearsal) (10 min)

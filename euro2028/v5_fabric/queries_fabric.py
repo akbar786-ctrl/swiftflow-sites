@@ -229,3 +229,22 @@ DAX = [
                         "returns_files[matched_host_force] = TRUE () ) + 0", "Whole number"),
     ("Issues to Chase", 'CALCULATE ( COUNTROWS ( data_quality ), data_quality[severity] = "Check" ) + 0', "Whole number"),
 ]
+
+# Stage 2/3 reference queries (Dec 17). SiteUrl placeholder: use the real site address in Fabric.
+REFERENCE_QUERIES = [
+    ("10", "Reference", "no destination", r'''
+let
+    Files = SharePoint.Files("https://YOURTENANT.sharepoint.com/sites/YOURSITE", [ApiVersion = 15]),
+    Ref = Table.SelectRows(Files, each Text.EndsWith(Text.TrimEnd([Folder Path], "/"), "/Reference"))
+in
+    Ref
+'''),
+    ("11", "fnSheet", "function - no destination", r'''
+(FileName as text, SheetName as text) as table =>
+let
+    Book = Excel.Workbook(Reference{[Name = FileName]}[Content], true, true),
+    Data = Book{[Item = SheetName, Kind = "Sheet"]}[Data]
+in
+    Table.SelectRows(Data, each List.NonNullCount(Record.FieldValues(_)) > 0)
+'''),
+]
