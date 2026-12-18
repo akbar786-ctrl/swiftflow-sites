@@ -11,13 +11,13 @@ force | rank | overtime_hourly | annual_employment_cost | rate_valid_from | stat
 ## MutualAidRates
 rank | overtime_hourly | rate_valid_from | status  (national, 6 rows)
 - Source: NPCC Mutual Aid Cost Recovery guidelines, Appendix 3B graded hourly rate (planned event = Grade 2; bank holiday = Grade 0).
-- PC and Sgt values kept as entered (decision 18 Dec). Inspector and above are the same in Grades 0-2.
+- Grade 2 for all ranks (confirmed 18 Dec). Inspector and above are the same in Grades 0-2.
 
 ## MutualAidDays
 day_type | hours | status  (3 rows: Travel in, Working, Travel out)
 - NPCC charges hours x graded rate for every hour, travel included. There is no separate day rate,
   so the travel-in / working / travel-out split comes from the hours on each day type.
-- Working day: Appendix 6 example uses a 10-hour tour (including travel). Travel-day hours: to be confirmed by management.
+- Working day: Appendix 6 example uses a 10-hour tour (including travel). Travel in = 8, Working = 10, Travel out = 8 (confirmed 18 Dec).
 
 ## UnitMakeup
 unit | rank | officers  (replaces MutualAidUnit)

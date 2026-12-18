@@ -35,12 +35,12 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
   Travel-in / working / travel-out split applies to ALL mutual aid, not just PSU/BDU.
   Per NPCC guidelines + 2026 NPoCC claim form: charge = officers x hours x graded hourly rate x 1.05 admin;
   travel days are claimed as extra days. No separate day rates exist, so split = hours per day type (MutualAidDays).
-  Open: travel-day hours; Grade 1 vs Grade 2 for PC/Sgt (planned event is Grade 2 in the guidance).
+  Confirmed 18 Dec: Grade 2 for all ranks; travel-in and travel-out days = 8 hours each; working day = 10 hours (NPCC Appendix 6).
 - Needs the calendar (Stage 3) first, so Stage 3 is built before Stage 2 cost measures.
 
 ## Stage 2: costs and pay award (~3 hrs)
 - [x] Mutual aid method from NPCC docs (18 Dec)
-- [ ] Travel-in / travel-out hours from management
+- [x] Travel-in / travel-out hours (8 each)
 - [ ] Rate card + answers: hours costed, multipliers, host vs mutual aid, non-pay, PSU/BDU, rule set, base year, award month
 - [ ] Rates workbook on SharePoint: rates, pay award by year, slider values
 - [ ] Dataflow: rate/award queries + cost columns on returns_lines (60 min)
