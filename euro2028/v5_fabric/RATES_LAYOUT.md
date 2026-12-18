@@ -10,10 +10,19 @@ force | rank | overtime_hourly | annual_employment_cost | rate_valid_from | stat
 
 ## MutualAidRates
 rank | overtime_hourly | rate_valid_from | status  (national, 6 rows)
+- Source: NPCC Mutual Aid Cost Recovery guidelines, Appendix 3B graded hourly rate (planned event = Grade 2; bank holiday = Grade 0).
+- PC and Sgt values kept as entered (decision 18 Dec). Inspector and above are the same in Grades 0-2.
 
-## MutualAidUnit
-unit | travel_in | per_day | travel_out | rate_valid_from | status  (PSU, BDU)
-- Until the split is confirmed: whole charge in per_day, travel_in/out = 0 (reproduces old method)
+## MutualAidDays
+day_type | hours | status  (3 rows: Travel in, Working, Travel out)
+- NPCC charges hours x graded rate for every hour, travel included. There is no separate day rate,
+  so the travel-in / working / travel-out split comes from the hours on each day type.
+- Working day: Appendix 6 example uses a 10-hour tour (including travel). Travel-day hours: to be confirmed by management.
+
+## UnitMakeup
+unit | rank | officers  (replaces MutualAidUnit)
+- PSU = 1 Inspector, 3 Sergeant, 21 Constable. BDU = 1 Inspector, 3 Sergeant, 18 Constable.
+- Unit cost is derived from the per-rank charge, so units and individual mutual aid use one method.
 
 ## PayAward
 pay_year | effective_from | award_pct | status
@@ -23,3 +32,7 @@ pay_year | effective_from | award_pct | status
 setting | value
 - costing_date = 01/06/2028
 - standard_annual_hours = 2086 (Police Regulations: annual / 365 x 7 / 40)
+- ma_admin_pct = 5% (NPCC guidelines 6.9.2)
+
+## Mutual aid charge per officer
+hours(day_type) x MutualAidRates.overtime_hourly(rank) x (1 + ma_admin_pct) x pay factor to costing_date

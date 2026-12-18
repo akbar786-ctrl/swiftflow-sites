@@ -31,10 +31,16 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
     in-stadium Inspectors priced at MA rate instead of host rate.
 - Planned Rates.xlsx (SharePoint, Reference folder): HostRates (force, rank, hourly OT), MutualAidRates (rank, hourly),
   MutualAidUnit (unit, travel_in, daily, travel_out), PayAward (pay_year, effective_from, award_pct). Rate date 1 Jun 2028.
+- 18 Dec decisions: PC/Sgt mutual aid rates kept as entered; BDU = 18 PCs (PSU = 21).
+  Travel-in / working / travel-out split applies to ALL mutual aid, not just PSU/BDU.
+  Per NPCC guidelines + 2026 NPoCC claim form: charge = officers x hours x graded hourly rate x 1.05 admin;
+  travel days are claimed as extra days. No separate day rates exist, so split = hours per day type (MutualAidDays).
+  Open: travel-day hours; Grade 1 vs Grade 2 for PC/Sgt (planned event is Grade 2 in the guidance).
 - Needs the calendar (Stage 3) first, so Stage 3 is built before Stage 2 cost measures.
 
 ## Stage 2: costs and pay award (~3 hrs)
-- [ ] Mutual aid national figures (user sending 17 Dec)
+- [x] Mutual aid method from NPCC docs (18 Dec)
+- [ ] Travel-in / travel-out hours from management
 - [ ] Rate card + answers: hours costed, multipliers, host vs mutual aid, non-pay, PSU/BDU, rule set, base year, award month
 - [ ] Rates workbook on SharePoint: rates, pay award by year, slider values
 - [ ] Dataflow: rate/award queries + cost columns on returns_lines (60 min)
