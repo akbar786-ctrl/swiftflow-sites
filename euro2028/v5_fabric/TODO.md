@@ -58,6 +58,8 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - [ ] Risk toggle: slicer on risk ("As planned" / Low / Medium / High / Super High) drives all figures
 - Defaults in build (21 Dec): overlap = larger requirement per line per day; MD lines joined to fixtures by force (Met by venue).
   WT risk per date: proposed = national day risk from dim_date, non-match days Low (old workbooks used 7L/11M/11H/3SH = 32 days). TO CONFIRM.
+  WT period default = every dim_date day (first match -2 to final +1 = 34 days). WT is on top of MD. TO CONFIRM.
+  South Wales: no return yet, so Cardiff has no MD rows until the demo return is uploaded.
 - Decisions needed: WT on top of MD or instead of; overlap rule when match windows collide; budget figure for cost page
 
 ## Stage 4: colleague lakehouse (~1.5 hrs + their lead time)
