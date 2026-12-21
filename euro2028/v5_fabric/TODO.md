@@ -51,6 +51,10 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - [ ] Fixture list (date, venue, matches) + planned risk per date per venue, on SharePoint
 - [ ] daily_plan query: date x venue x every risk level, with MD-2/MD-1/MD/MD+1/WT mapped and is_planned flag
 - [ ] Join to returns_lines -> daily_lines (officers and cost per date)
+- [ ] dim_date built in the dataflow (lakehouse table), not a DAX calculated table (Direct Lake). Range = first match -2 to last match +1.
+      Columns: date, day_name, weekday_no, tournament_day, is_match_day, matches, stage. Relationship dim_date -> daily_lines.
+- Model review 21 Dec (colleague): keep star schema. Do NOT relate data_quality to returns_lines (fact to fact, no unique key,
+  many-to-many). Instead link both facts to shared dims: add data_quality.day -> dim_day and data_quality.risk -> dim_risk.
 - [ ] Risk toggle: slicer on risk ("As planned" / Low / Medium / High / Super High) drives all figures
 - Decisions needed: WT on top of MD or instead of; overlap rule when match windows collide; budget figure for cost page
 
