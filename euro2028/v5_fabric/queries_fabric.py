@@ -413,4 +413,39 @@ let
 in
     Sorted
 '''),
+    ("23", "md_daily", "no destination (feeds daily_lines)", r'''
+let
+    // Risk scenarios for the dashboard toggle. "As planned" = each fixture's own risk.
+    Scenarios = #table(type table [scenario = text, scenario_order = Int64.Type, fixed_risk = nullable text], {
+        {"As planned", 0, null}, {"Low", 1, "Low"}, {"Medium", 2, "Medium"}, {"High", 3, "High"}, {"Super High", 4, "Super High"}}),
+    PlanX = Table.ExpandTableColumn(Table.AddColumn(md_plan, "S", each Scenarios), "S", {"scenario", "scenario_order", "fixed_risk"}),
+    Plan = Table.AddColumn(PlanX, "risk", each if [fixed_risk] = null then [planned_risk] else [fixed_risk], type text),
+    // A force with one stadium: all its MD tabs belong to that stadium. The Met: the venue comes from the tab name.
+    VenuesByForce = Table.Group(ref_fixtures, {"force"}, {{"venues", each List.Distinct([venue])}}),
+    OneVenue = (f as text, v as text) as text =>
+        let vs = List.First(Table.SelectRows(VenuesByForce, each [force] = f)[venues], {}) in
+        if List.Count(vs) = 1 then vs{0} else v,
+    MdLines = Table.SelectRows(returns_lines, each [page] = "MD" and [officers] <> null and [officers] > 0),
+    Lines = Table.AddColumn(MdLines, "fixture_venue", each OneVenue([force], [venue]), type text),
+    Joined = Table.NestedJoin(Plan, {"force", "venue", "day", "risk"}, Lines, {"force", "fixture_venue", "day", "risk"}, "L", JoinKind.Inner),
+    Expanded = Table.ExpandTableColumn(Joined, "L", {"tab", "line_no", "origin", "supplied_by", "location", "resource",
+        "rank", "unit", "units", "officers", "opportunity_hours", "chargeable_hours"}),
+    // Overlapping match windows at a venue: keep the larger requirement for each line on each date.
+    Grouped = Table.Group(Expanded, {"scenario", "scenario_order", "date", "venue", "force", "tab", "line_no"}, {
+        {"windows", each Table.RowCount(_), Int64.Type},
+        {"Pick", each Table.Max(_, "officers"), type record}}),
+    Picked = Table.ExpandRecordColumn(Grouped, "Pick", {"day", "match_date", "stage", "fixture", "risk", "origin",
+        "supplied_by", "location", "resource", "rank", "unit", "units", "officers", "opportunity_hours", "chargeable_hours"}),
+    Totals = Table.AddColumn(Table.AddColumn(Picked,
+        "opportunity_hours_total", each [officers] * ([opportunity_hours] ?? 0), type number),
+        "chargeable_hours_total", each [officers] * ([chargeable_hours] ?? 0), type number),
+    WithPage = Table.AddColumn(Totals, "page", each "MD", type text),
+    Typed = Table.TransformColumnTypes(WithPage, {
+        {"day", type text}, {"match_date", type date}, {"stage", type text}, {"fixture", type text}, {"risk", type text},
+        {"origin", type text}, {"supplied_by", type text}, {"location", type text}, {"resource", type text},
+        {"rank", type text}, {"unit", type text}, {"units", type number}, {"officers", type number},
+        {"opportunity_hours", type number}, {"chargeable_hours", type number}})
+in
+    Typed
+'''),
 ]
