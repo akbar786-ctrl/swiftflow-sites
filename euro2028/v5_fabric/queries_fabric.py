@@ -394,3 +394,23 @@ in
     Typed
 '''),
 ]
+
+# Stage 3: daily plan. Each fixture -> MD-2, MD-1, MD, MD+1 dates. Overlapping windows at a venue are resolved later
+# (default rule: larger requirement per line per day).
+PLAN_QUERIES = [
+    ("22", "md_plan", "no destination", r'''
+let
+    Offsets = #table(type table [day = text, offset = Int64.Type],
+        {{"MD-2", -2}, {"MD-1", -1}, {"MD", 0}, {"MD+1", 1}}),
+    Fix = Table.SelectColumns(ref_fixtures, {"match_date", "venue", "force", "stage", "fixture", "risk"}),
+    WithOff = Table.AddColumn(Fix, "Off", each Offsets),
+    Expanded = Table.ExpandTableColumn(WithOff, "Off", {"day", "offset"}),
+    WithDate = Table.AddColumn(Expanded, "date", each Date.AddDays([match_date], [offset]), type date),
+    Renamed = Table.RenameColumns(WithDate, {{"risk", "planned_risk"}}),
+    Out = Table.SelectColumns(Renamed, {"date", "venue", "force", "day", "match_date", "stage", "fixture", "planned_risk"}),
+    Typed = Table.TransformColumnTypes(Out, {{"day", type text}, {"planned_risk", type text}}),
+    Sorted = Table.Sort(Typed, {{"date", Order.Ascending}, {"venue", Order.Ascending}, {"match_date", Order.Ascending}})
+in
+    Sorted
+'''),
+]
