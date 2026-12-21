@@ -251,3 +251,75 @@ in
     Table.SelectColumns(Rows, Keep)
 '''),
 ]
+
+
+# Stage 2: rate reference queries (no destination, staging off). Figures live in SharePoint Rates.xlsx only.
+RATE_QUERIES = [
+    ("12", "ref_host_rates", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "HostRates"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"force", type text}, {"rank", type text},
+        {"overtime_hourly", type number}, {"annual_employment_cost", type number},
+        {"rate_valid_from", type date}, {"status", type text}}),
+    Clean = Table.TransformColumns(Typed, {
+        {"force", Text.Trim, type text}, {"rank", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("13", "ref_ma_rates", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "MutualAidRates"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"rank", type text}, {"overtime_hourly", type number},
+        {"rate_valid_from", type date}, {"status", type text}}),
+    Clean = Table.TransformColumns(Typed, {{"rank", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("14", "ref_unit_makeup", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "UnitMakeup"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"unit", type text}, {"rank", type text}, {"officers", Int64.Type}}),
+    Clean = Table.TransformColumns(Typed, {
+        {"unit", Text.Trim, type text}, {"rank", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("15", "ref_ma_days", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "MutualAidDays"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"day_type", type text}, {"hours", type number}, {"status", type text}}),
+    Clean = Table.TransformColumns(Typed, {{"day_type", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("16", "ref_pay_award", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "PayAward"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"pay_year", type text}, {"effective_from", type date},
+        {"award_pct", type number}, {"status", type text}})
+in
+    Typed
+'''),
+    ("17", "ref_settings", "no destination", r'''
+let
+    Src = fnSheet("Rates.xlsx", "Settings"),
+    Clean = Table.TransformColumns(Src, {{"setting", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("18", "fnPayFactor", "function - no destination", r'''
+(valid_from as nullable date) as nullable number =>
+let
+    CostingDate = Date.From(ref_settings{[setting = "costing_date"]}[value]),
+    Awards = Table.SelectRows(ref_pay_award, each [award_pct] <> null
+        and [effective_from] > valid_from and [effective_from] <= CostingDate),
+    Factor = List.Accumulate(Awards[award_pct], 1, (state, pct) => state * (1 + pct))
+in
+    if valid_from = null then null else Factor
+'''),
+]
