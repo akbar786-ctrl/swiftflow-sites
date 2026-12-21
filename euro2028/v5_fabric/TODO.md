@@ -57,8 +57,9 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
   many-to-many). Instead link both facts to shared dims: add data_quality.day -> dim_day and data_quality.risk -> dim_risk.
 - [ ] Risk toggle: slicer on risk ("As planned" / Low / Medium / High / Super High) drives all figures
 - Defaults in build (21 Dec): overlap = larger requirement per line per day; MD lines joined to fixtures by force (Met by venue).
-  WT risk per date: proposed = national day risk from dim_date, non-match days Low (old workbooks used 7L/11M/11H/3SH = 32 days). TO CONFIRM.
-  WT period default = every dim_date day (first match -2 to final +1 = 34 days). WT is on top of MD. TO CONFIRM.
+  WT (decided 21 Dec): old-template method. Daily WT requirement at each risk x days at that risk, from Fixtures.xlsx
+  WTRiskDays (7 Low / 11 Medium / 11 High / 3 Super High = 32 days). Not tied to dates: WT is in totals and costs,
+  not in the daily chart. Fixed risk scenario = all 32 days at that risk. WT is on top of MD.
   South Wales: no return yet, so Cardiff has no MD rows until the demo return is uploaded.
 - Decisions needed: WT on top of MD or instead of; overlap rule when match windows collide; budget figure for cost page
 

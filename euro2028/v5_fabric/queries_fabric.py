@@ -448,25 +448,34 @@ let
 in
     Typed
 '''),
-    ("24", "wt_daily", "no destination (feeds daily_lines)", r'''
+    ("24", "ref_wt_risk_days", "no destination", r'''
 let
-    // Wider tournament (WT) and Pan London (PL) lines: needed every tournament day, at that day's risk.
-    // "As planned": the day's national match risk from dim_date; days with no match = Low (default, to confirm).
-    Scenarios = #table(type table [scenario = text, scenario_order = Int64.Type, fixed_risk = nullable text], {
-        {"As planned", 0, null}, {"Low", 1, "Low"}, {"Medium", 2, "Medium"}, {"High", 3, "High"}, {"Super High", 4, "Super High"}}),
-    Days = Table.SelectColumns(dim_date, {"date", "day_risk"}),
-    DaysX = Table.ExpandTableColumn(Table.AddColumn(Days, "S", each Scenarios), "S", {"scenario", "scenario_order", "fixed_risk"}),
-    DayRisk = Table.AddColumn(DaysX, "risk", each if [fixed_risk] = null then ([day_risk] ?? "Low") else [fixed_risk], type text),
+    Src = fnSheet("Fixtures.xlsx", "WTRiskDays"),
+    Typed = Table.TransformColumnTypes(Src, {{"risk", type text}, {"days", Int64.Type}, {"status", type text}}),
+    Clean = Table.TransformColumns(Typed, {{"risk", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("25", "wt_lines", "no destination (feeds daily_lines)", r'''
+let
+    // Wider tournament (WT) and Pan London (PL): old-template method = daily requirement at each risk x days at that risk.
+    // "As planned" uses the WTRiskDays split; a fixed scenario puts every WT day at that one risk.
+    RiskDays = Table.SelectColumns(ref_wt_risk_days, {"risk", "days"}),
+    TotalDays = List.Sum(RiskDays[days]),
+    AsPlanned = Table.AddColumn(Table.AddColumn(RiskDays, "scenario", each "As planned", type text), "scenario_order", each 0, Int64.Type),
+    Fixed = Table.AddColumn(Table.AddColumn(Table.AddColumn(dim_risk, "scenario", each [risk], type text),
+        "scenario_order", each [risk_order], Int64.Type), "days", each TotalDays, Int64.Type),
+    ScenRisk = Table.Combine({AsPlanned, Table.SelectColumns(Fixed, {"risk", "days", "scenario", "scenario_order"})}),
     WtLines = Table.SelectRows(returns_lines, each ([page] = "WT" or [page] = "PL") and [officers] <> null and [officers] > 0),
-    Joined = Table.NestedJoin(DayRisk, {"risk"}, WtLines, {"risk"}, "L", JoinKind.Inner),
+    Joined = Table.NestedJoin(ScenRisk, {"risk"}, WtLines, {"risk"}, "L", JoinKind.Inner),
     Expanded = Table.ExpandTableColumn(Joined, "L", {"venue", "force", "tab", "line_no", "page", "origin", "supplied_by",
         "location", "resource", "rank", "unit", "units", "officers", "opportunity_hours", "chargeable_hours"}),
     Extra = Table.AddColumn(Table.AddColumn(Expanded, "day", each "WT", type text), "windows", each 1, Int64.Type),
-    Totals = Table.AddColumn(Table.AddColumn(Extra,
-        "opportunity_hours_total", each [officers] * ([opportunity_hours] ?? 0), type number),
-        "chargeable_hours_total", each [officers] * ([chargeable_hours] ?? 0), type number),
-    Out = Table.RemoveColumns(Totals, {"day_risk", "fixed_risk"}),
-    Typed = Table.TransformColumnTypes(Out, {
+    Totals = Table.AddColumn(Table.AddColumn(Table.AddColumn(Extra,
+        "officer_days", each [officers] * [days], type number),
+        "opportunity_hours_total", each [officers] * ([opportunity_hours] ?? 0) * [days], type number),
+        "chargeable_hours_total", each [officers] * ([chargeable_hours] ?? 0) * [days], type number),
+    Typed = Table.TransformColumnTypes(Totals, {
         {"venue", type text}, {"force", type text}, {"tab", type text}, {"line_no", Int64.Type}, {"page", type text},
         {"origin", type text}, {"supplied_by", type text}, {"location", type text}, {"resource", type text},
         {"rank", type text}, {"unit", type text}, {"units", type number}, {"officers", type number},
