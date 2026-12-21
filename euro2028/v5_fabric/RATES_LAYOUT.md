@@ -1,6 +1,8 @@
 # Rates.xlsx layout (SharePoint: Reference folder)
 
-Figures live in SharePoint only, never in this repo. Each sheet: headers in row 1, data from row 2, no blank rows, no totals, no merged cells, numbers without £.
+Figures live in SharePoint only, never in this repo.
+
+**Dates: type as YYYY-MM-DD (e.g. 2025-09-01).** Excel for the web may be set to US format; 01/09/2025 was stored as 9 Jan (found 21 Dec). Verify with Number format > Long Date. Each sheet: headers in row 1, data from row 2, no blank rows, no totals, no merged cells, numbers without £.
 
 ## HostRates
 force | rank | overtime_hourly | annual_employment_cost | rate_valid_from | status
