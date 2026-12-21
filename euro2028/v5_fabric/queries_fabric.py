@@ -323,3 +323,41 @@ in
     if valid_from = null then null else Factor
 '''),
 ]
+
+
+# Stage 3: fixtures (Fixtures.xlsx in the Reference folder). Risk = planned_risk if filled, else the stage default.
+FIXTURE_QUERIES = [
+    ("19", "ref_stage_defaults", "no destination", r'''
+let
+    Src = fnSheet("Fixtures.xlsx", "StageDefaults"),
+    Typed = Table.TransformColumnTypes(Src, {{"stage", type text}, {"default_risk", type text}}),
+    Clean = Table.TransformColumns(Typed, {{"stage", Text.Trim, type text}, {"default_risk", Text.Trim, type text}})
+in
+    Clean
+'''),
+    ("20", "ref_fixtures", "destination: new table fixtures (replace)", r'''
+let
+    Src = fnSheet("Fixtures.xlsx", "Fixtures"),
+    Typed = Table.TransformColumnTypes(Src, {
+        {"match_date", type date}, {"venue", type text}, {"stage", type text},
+        {"fixture", type text}, {"planned_risk", type text}}),
+    Clean = Table.TransformColumns(Typed, {
+        {"venue", Text.Trim, type text}, {"stage", Text.Trim, type text}, {"fixture", Text.Trim, type text},
+        {"planned_risk", each if _ = null or Text.Trim(_) = "" then null else Text.Trim(_), type nullable text}}),
+    // Venue -> host force. Venue names match the returns (tab names / dim_force main_venue).
+    VenueForce = #table(type table [venue = text, force = text], {
+        {"Wembley", "Metropolitan Police Service"}, {"Tottenham", "Metropolitan Police Service"},
+        {"Manchester", "Greater Manchester Police"}, {"Everton Stadium", "Merseyside Police"},
+        {"St James' Park", "Northumbria Police"}, {"Villa Park", "West Midlands Police"},
+        {"Cardiff", "South Wales Police"}}),
+    WithForce = Table.AddColumn(Clean, "force",
+        each List.First(Table.SelectRows(VenueForce, (v) => v[venue] = [venue])[force], null), type nullable text),
+    WithDefault = Table.AddColumn(WithForce, "default_risk",
+        each List.First(Table.SelectRows(ref_stage_defaults, (s) => s[stage] = [stage])[default_risk], null), type nullable text),
+    WithRisk = Table.AddColumn(WithDefault, "risk",
+        each if [planned_risk] <> null then [planned_risk] else [default_risk], type nullable text),
+    Sorted = Table.Sort(WithRisk, {{"match_date", Order.Ascending}, {"venue", Order.Ascending}})
+in
+    Sorted
+'''),
+]
