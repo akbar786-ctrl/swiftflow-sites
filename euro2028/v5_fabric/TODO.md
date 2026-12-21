@@ -2,11 +2,16 @@
 
 Demo: Thursday 24 December 2026. Times are hands-on estimates.
 
-## Progress (17 Dec)
-- [x] Rates.xlsx built in SharePoint Reference folder (5 sheets, provisional figures from old templates)
-- [x] Fixtures.xlsx built (Fixtures 38 rows, StageDefaults 5 rows); QF 30 Jun at Wembley
-- [ ] NEXT: dataflow queries Reference + fnSheet (given 17 Dec), then rates_* / fixtures / pay factor queries
-- [ ] Report page 1 (Returns) in Power BI Desktop, live-connected to SM_EURO2028
+## Progress (21 Dec)
+- [x] Rates.xlsx: HostRates, MutualAidRates (Grade 2), UnitMakeup, MutualAidDays, PayAward, Settings. Dates fixed (were US).
+- [x] Fixtures.xlsx: Fixtures (38), StageDefaults (5). UK locale set in Excel, dataflow and Power BI.
+- [x] Dataflow: Reference, fnSheet, ref_* (8), fnPayFactor, fixtures + dim_date to lakehouse, md_plan, md_daily
+- [ ] NEXT (22 Dec): B12 WTRiskDays tab + ref_wt_risk_days + wt_lines
+- [ ] B13 cost columns + daily_lines (~1 hr), B14 mutual aid travel (~45 min), B15 destinations/publish/SQL (~30 min)
+- [ ] C model: new tables, relationships, scenario slicer, measures (~1.5 hrs)
+- [ ] D report: Resources (~2.5 hrs), Costs (~1.5 hrs), Returns + Data quality (~1 hr), theme/banner (~45 min)
+- [ ] E publish app, scheduled refresh, South Wales demo upload, end-to-end test (~1 hr)
+- Demo priority if short of time: Resources page + Returns page first; Costs page can follow the demo.
 
 ## Stage 1: finish basics (~30 min)
 - [ ] Report page 1 "Returns": 4 cards + data_quality table (15 min)
