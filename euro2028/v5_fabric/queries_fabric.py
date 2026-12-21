@@ -243,8 +243,11 @@ in
 (FileName as text, SheetName as text) as table =>
 let
     Book = Excel.Workbook(Reference{[Name = FileName]}[Content], true, true),
-    Data = Book{[Item = SheetName, Kind = "Sheet"]}[Data]
+    Data = Book{[Item = SheetName, Kind = "Sheet"]}[Data],
+    Rows = Table.SelectRows(Data, each List.NonNullCount(Record.FieldValues(_)) > 0),
+    // drop empty unnamed columns (ColumnN) left by old formatting; keep named columns even if blank
+    Keep = List.Select(Table.ColumnNames(Rows), each not (Text.StartsWith(_, "Column") and List.NonNullCount(Table.Column(Rows, _)) = 0))
 in
-    Table.SelectRows(Data, each List.NonNullCount(Record.FieldValues(_)) > 0)
+    Table.SelectColumns(Rows, Keep)
 '''),
 ]
