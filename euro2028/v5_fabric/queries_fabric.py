@@ -361,3 +361,36 @@ in
     Sorted
 '''),
 ]
+
+CALENDAR_QUERIES = [
+    ("21", "dim_date", "destination: new table dim_date (replace)", r'''
+let
+    First = List.Min(ref_fixtures[match_date]),
+    Last = List.Max(ref_fixtures[match_date]),
+    Start = Date.AddDays(First, -2),
+    Dates = List.Dates(Start, Duration.Days(Last - Start) + 2, #duration(1, 0, 0, 0)),
+    Base = Table.FromColumns({Dates}, type table [date = date]),
+    RiskOrder = (r as nullable text) => List.First(Table.SelectRows(dim_risk, each [risk] = r)[risk_order], null),
+    WithRows = Table.AddColumn(Base, "Rows", each Table.SelectRows(ref_fixtures, (f) => f[match_date] = [date])),
+    Cols = Table.AddColumn(WithRows, "Info", each [
+        day_name = Date.ToText([date], [Format = "dddd", Culture = "en-GB"]),
+        day_short = Date.ToText([date], [Format = "ddd", Culture = "en-GB"]),
+        date_label = Date.ToText([date], [Format = "ddd dd MMM", Culture = "en-GB"]),
+        weekday_no = Date.DayOfWeek([date], Day.Monday) + 1,
+        tournament_day = Duration.Days([date] - First) + 1,
+        matches = Table.RowCount([Rows]),
+        is_match_day = Table.RowCount([Rows]) > 0,
+        stages = if Table.RowCount([Rows]) = 0 then null else Text.Combine(List.Distinct([Rows][stage]), ", "),
+        day_risk_order = List.Max(List.Transform([Rows][risk], RiskOrder)),
+        day_risk = List.First(Table.SelectRows(dim_risk, (k) => k[risk_order] = List.Max(List.Transform([Rows][risk], RiskOrder)))[risk], null)
+    ]),
+    Expanded = Table.ExpandRecordColumn(Table.RemoveColumns(Cols, {"Rows"}), "Info",
+        {"day_name", "day_short", "date_label", "weekday_no", "tournament_day", "matches", "is_match_day", "stages", "day_risk_order", "day_risk"}),
+    Typed = Table.TransformColumnTypes(Expanded, {
+        {"day_name", type text}, {"day_short", type text}, {"date_label", type text},
+        {"weekday_no", Int64.Type}, {"tournament_day", Int64.Type}, {"matches", Int64.Type},
+        {"is_match_day", type logical}, {"stages", type text}, {"day_risk_order", Int64.Type}, {"day_risk", type text}})
+in
+    Typed
+'''),
+]
