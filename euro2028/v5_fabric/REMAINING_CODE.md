@@ -87,50 +87,49 @@ The main fact table: every line, every date (MD) or WT risk block, every scenari
 Check: no error banner; cost_status shows "Costed" for most rows; scenario has 5 values.
 ```
 let
-    // Mutual aid travel days. Match days: from each host force's daily mutual aid count by rank,
-    // travel in = rise from the day before, travel out = fall to the day after (a zero day = go home and come back).
-    // WT: everyone travels in once and out once (peak WT mutual aid by rank).
+    // One row per line per date (match day) or per WT risk block, for every risk scenario, with cost.
     Admin = Number.From(ref_settings{[setting = "ma_admin_pct"]}[value]),
-    InHours = ref_ma_days{[day_type = "Travel in"]}[hours],
-    OutHours = ref_ma_days{[day_type = "Travel out"]}[hours],
+    WorkHours = ref_ma_days{[day_type = "Working"]}[hours],
+    // Rates uplifted by pay awards to the costing date
+    HostR = Table.AddColumn(ref_host_rates, "rate_2028", each
+        if [overtime_hourly] = null then null else [overtime_hourly] * fnPayFactor([rate_valid_from]), type nullable number),
     MaR = Table.AddColumn(ref_ma_rates, "rate_2028", each
         if [overtime_hourly] = null then null else [overtime_hourly] * fnPayFactor([rate_valid_from]), type nullable number),
-    Dates = List.Sort(dim_date[date]),
-    MdMA = Table.SelectRows(md_daily, each [supplied_by] = "Mutual aid"),
-    Daily = Table.Group(MdMA, {"scenario", "scenario_order", "force", "rank", "date"}, {{"officers", each List.Sum([officers]), type number}}),
-    Groups = Table.Group(Daily, {"scenario", "scenario_order", "force", "rank"}, {{"T", each _, type table}}),
-    PerDate = Table.AddColumn(Groups, "Rows", (g) =>
-        let
-            Counts = List.Transform(Dates, (d) => List.Sum(Table.SelectRows(g[T], each [date] = d)[officers]) ?? 0),
-            Prev = {0} & List.RemoveLastN(Counts, 1),
-            Next = List.Skip(Counts, 1) & {0},
-            Ins = List.Transform(List.Zip({Counts, Prev}), each List.Max({_{0} - _{1}, 0})),
-            Outs = List.Transform(List.Zip({Counts, Next}), each List.Max({_{0} - _{1}, 0}))
-        in
-            Table.FromColumns({Dates, Counts, Ins, Outs},
-                type table [date = date, ma_officers = number, travel_in = number, travel_out = number])),
-    MdRows = Table.ExpandTableColumn(Table.RemoveColumns(PerDate, {"T"}), "Rows", {"date", "ma_officers", "travel_in", "travel_out"}),
-    MdKeep = Table.SelectRows(MdRows, each [travel_in] > 0 or [travel_out] > 0),
-    MdPage = Table.AddColumn(MdKeep, "page", each "MD", type text),
-    WtMA = Table.SelectRows(wt_lines, each [supplied_by] = "Mutual aid"),
-    WtByRisk = Table.Group(WtMA, {"scenario", "scenario_order", "force", "rank", "risk"}, {{"officers", each List.Sum([officers]), type number}}),
-    WtPeak = Table.Group(WtByRisk, {"scenario", "scenario_order", "force", "rank"}, {{"ma_officers", each List.Max([officers]), type number}}),
-    WtRows = Table.AddColumn(Table.AddColumn(Table.AddColumn(Table.AddColumn(WtPeak,
-        "date", each null, type nullable date),
-        "travel_in", each [ma_officers], type number),
-        "travel_out", each [ma_officers], type number),
-        "page", each "WT", type text),
-    All0 = Table.Combine({MdPage, WtRows}),
+    Md = Table.AddColumn(Table.AddColumn(md_daily, "days", each 1, Int64.Type), "officer_days", each [officers], type number),
+    All0 = Table.Combine({Md, wt_lines}),
     All = Table.AddColumn(All0, "rate_rank", each fnRateRank([rank]), type text),
-    J = Table.NestedJoin(All, {"rate_rank"}, Table.SelectColumns(MaR, {"rank", "rate_2028"}), {"rank"}, "M", JoinKind.LeftOuter),
-    E = Table.ExpandTableColumn(J, "M", {"rate_2028"}, {"hourly_rate"}),
-    Hrs = Table.AddColumn(E, "travel_hours", each [travel_in] * InHours + [travel_out] * OutHours, type number),
-    Cost = Table.AddColumn(Hrs, "travel_cost", each
-        if [hourly_rate] = null then null else [travel_hours] * [hourly_rate] * (1 + Admin), type nullable number),
-    Typed = Table.TransformColumnTypes(Cost, {
-        {"scenario", type text}, {"scenario_order", Int64.Type}, {"force", type text}, {"rank", type text}, {"rate_rank", type text},
-        {"date", type date}, {"ma_officers", type number}, {"travel_in", type number}, {"travel_out", type number},
-        {"page", type text}, {"hourly_rate", type number}, {"travel_hours", type number}, {"travel_cost", type number}})
+    J1 = Table.NestedJoin(All, {"force", "rate_rank"}, Table.SelectColumns(HostR, {"force", "rank", "rate_2028"}), {"force", "rank"}, "H", JoinKind.LeftOuter),
+    E1 = Table.ExpandTableColumn(J1, "H", {"rate_2028"}, {"host_rate"}),
+    J2 = Table.NestedJoin(E1, {"rate_rank"}, Table.SelectColumns(MaR, {"rank", "rate_2028"}), {"rank"}, "M", JoinKind.LeftOuter),
+    E2 = Table.ExpandTableColumn(J2, "M", {"rate_2028"}, {"ma_rate"}),
+    // Force supplied: chargeable (extra) hours x host overtime rate.
+    // Mutual aid: officer-days x working-day hours x national graded rate x (1 + admin). Travel days are in ma_travel.
+    Rate = Table.AddColumn(E2, "hourly_rate", each if [supplied_by] = "Mutual aid" then [ma_rate] else [host_rate], type nullable number),
+    Hours = Table.AddColumn(Rate, "costed_hours", each
+        if [supplied_by] = "Mutual aid" then [officer_days] * WorkHours else ([chargeable_hours_total] ?? 0), type number),
+    Cost = Table.AddColumn(Hours, "cost", each
+        if [hourly_rate] = null then null
+        else [costed_hours] * [hourly_rate] * (if [supplied_by] = "Mutual aid" then 1 + Admin else 1), type nullable number),
+    Status = Table.AddColumn(Cost, "cost_status", each
+        if [hourly_rate] <> null then "Costed"
+        else if [supplied_by] = "Mutual aid" then "No mutual aid rate for rank"
+        else "Awaiting host rate", type text),
+    Group = Table.AddColumn(Status, "rank_group", each
+        if List.Contains({"Constable", "Sergeant"}, [rate_rank]) then "Constable/Sergeant" else "Inspector and above", type text),
+    Out = Table.SelectColumns(Group, {"scenario", "scenario_order", "date", "venue", "force", "page", "day", "risk",
+        "match_date", "stage", "fixture", "windows", "days", "tab", "line_no", "origin", "supplied_by", "location",
+        "resource", "rank", "rate_rank", "rank_group", "unit", "units", "officers", "officer_days", "opportunity_hours",
+        "chargeable_hours", "opportunity_hours_total", "chargeable_hours_total", "costed_hours", "hourly_rate", "cost", "cost_status"}),
+    Typed = Table.TransformColumnTypes(Out, {
+        {"scenario", type text}, {"scenario_order", Int64.Type}, {"date", type date}, {"venue", type text},
+        {"force", type text}, {"page", type text}, {"day", type text}, {"risk", type text}, {"match_date", type date},
+        {"stage", type text}, {"fixture", type text}, {"windows", Int64.Type}, {"days", Int64.Type}, {"tab", type text},
+        {"line_no", Int64.Type}, {"origin", type text}, {"supplied_by", type text}, {"location", type text},
+        {"resource", type text}, {"rank", type text}, {"rate_rank", type text}, {"rank_group", type text}, {"unit", type text},
+        {"units", type number}, {"officers", type number}, {"officer_days", type number},
+        {"opportunity_hours", type number}, {"chargeable_hours", type number}, {"opportunity_hours_total", type number},
+        {"chargeable_hours_total", type number}, {"costed_hours", type number}, {"hourly_rate", type number},
+        {"cost", type number}, {"cost_status", type text}})
 in
     Typed
 ```
@@ -184,14 +183,15 @@ let
         "travel_in", each [ma_officers], type number),
         "travel_out", each [ma_officers], type number),
         "page", each "WT", type text),
-    All = Table.Combine({MdPage, WtRows}),
-    J = Table.NestedJoin(All, {"rank"}, Table.SelectColumns(MaR, {"rank", "rate_2028"}), {"rank"}, "M", JoinKind.LeftOuter),
+    All0 = Table.Combine({MdPage, WtRows}),
+    All = Table.AddColumn(All0, "rate_rank", each fnRateRank([rank]), type text),
+    J = Table.NestedJoin(All, {"rate_rank"}, Table.SelectColumns(MaR, {"rank", "rate_2028"}), {"rank"}, "M", JoinKind.LeftOuter),
     E = Table.ExpandTableColumn(J, "M", {"rate_2028"}, {"hourly_rate"}),
     Hrs = Table.AddColumn(E, "travel_hours", each [travel_in] * InHours + [travel_out] * OutHours, type number),
     Cost = Table.AddColumn(Hrs, "travel_cost", each
         if [hourly_rate] = null then null else [travel_hours] * [hourly_rate] * (1 + Admin), type nullable number),
     Typed = Table.TransformColumnTypes(Cost, {
-        {"scenario", type text}, {"scenario_order", Int64.Type}, {"force", type text}, {"rank", type text},
+        {"scenario", type text}, {"scenario_order", Int64.Type}, {"force", type text}, {"rank", type text}, {"rate_rank", type text},
         {"date", type date}, {"ma_officers", type number}, {"travel_in", type number}, {"travel_out", type number},
         {"page", type text}, {"hourly_rate", type number}, {"travel_hours", type number}, {"travel_cost", type number}})
 in
