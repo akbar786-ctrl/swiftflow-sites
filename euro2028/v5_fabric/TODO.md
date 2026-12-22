@@ -2,6 +2,15 @@
 
 Demo: Thursday 24 December 2026. Times are hands-on estimates.
 
+## Progress (22 Dec)
+- B12-B15 dataflow done: wt_lines, daily_lines, dim_scenario, ma_travel, fnRateRank (detective/abbreviated ranks -> rate-card rank).
+- Check 1 pass; Check 2: only Northumbria Force supplied Chief Superintendent (16 officer-days) uncosted. Rate left blank on purpose pending manager answer.
+- Data note: some returns have Low > Medium (MD) and Medium > High (PL); offered a data-quality flag.
+
+## Manager questions (open)
+- Inspector and above overtime: costed or not? (Northumbria CSupt host rate left blank meanwhile)
+- Command team / other resources scope; budget figure; confirm overlap rule; confirm 10h working day; opportunity cost display; colleague lakehouse access.
+
 ## Progress (21 Dec)
 - [x] Rates.xlsx: HostRates, MutualAidRates (Grade 2), UnitMakeup, MutualAidDays, PayAward, Settings. Dates fixed (were US).
 - [x] Fixtures.xlsx: Fixtures (38), StageDefaults (5). UK locale set in Excel, dataflow and Power BI.
