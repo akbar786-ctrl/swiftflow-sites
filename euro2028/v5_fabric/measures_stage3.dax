@@ -1,0 +1,61 @@
+Scenario Selected = SELECTEDVALUE ( dim_scenario[scenario], "As planned" )
+
+Officer Days =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( daily_lines[officer_days] ), dim_scenario[scenario] = s )
+
+Match Day Officers =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( daily_lines[officers] ), dim_scenario[scenario] = s, daily_lines[page] = "MD" )
+
+Peak Daily Officers = MAXX ( VALUES ( dim_date[date] ), [Match Day Officers] )
+
+Mutual Aid Officer Days = CALCULATE ( [Officer Days], daily_lines[supplied_by] = "Mutual aid" )
+
+Peak Daily Mutual Aid = MAXX ( VALUES ( dim_date[date] ), CALCULATE ( [Match Day Officers], daily_lines[supplied_by] = "Mutual aid" ) )
+
+Peak PSUs =
+VAR s = [Scenario Selected]
+RETURN MAXX ( VALUES ( dim_date[date] ),
+    CALCULATE ( SUM ( daily_lines[units] ), dim_scenario[scenario] = s, daily_lines[page] = "MD", daily_lines[unit] = "PSU" ) )
+
+Peak BDUs =
+VAR s = [Scenario Selected]
+RETURN MAXX ( VALUES ( dim_date[date] ),
+    CALCULATE ( SUM ( daily_lines[units] ), dim_scenario[scenario] = s, daily_lines[page] = "MD", daily_lines[unit] = "BDU" ) )
+
+Core (Low) = CALCULATE ( SUM ( daily_lines[officers] ), dim_scenario[scenario] = "Low", daily_lines[page] = "MD" )
+
+Medium Uplift = CALCULATE ( SUM ( daily_lines[officers] ), dim_scenario[scenario] = "Medium", daily_lines[page] = "MD" ) - [Core (Low)]
+
+High Uplift =
+CALCULATE ( SUM ( daily_lines[officers] ), dim_scenario[scenario] = "High", daily_lines[page] = "MD" )
+    - CALCULATE ( SUM ( daily_lines[officers] ), dim_scenario[scenario] = "Medium", daily_lines[page] = "MD" )
+
+Host Overtime Cost =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( daily_lines[cost] ), dim_scenario[scenario] = s, daily_lines[supplied_by] = "Force supplied" )
+
+Host OT Cost Insp and Above = CALCULATE ( [Host Overtime Cost], daily_lines[rank_group] = "Inspector and above" )
+
+Mutual Aid Working Cost =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( daily_lines[cost] ), dim_scenario[scenario] = s, daily_lines[supplied_by] = "Mutual aid" )
+
+Mutual Aid Travel Cost =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( ma_travel[travel_cost] ), dim_scenario[scenario] = s )
+
+Mutual Aid Travel Days =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( SUM ( ma_travel[travel_in] ) + SUM ( ma_travel[travel_out] ), dim_scenario[scenario] = s )
+
+Total Cost = [Host Overtime Cost] + [Mutual Aid Working Cost] + [Mutual Aid Travel Cost]
+
+Uncosted Rows =
+VAR s = [Scenario Selected]
+RETURN CALCULATE ( COUNTROWS ( daily_lines ), dim_scenario[scenario] = s, daily_lines[cost_status] <> "Costed" )
+
+Match Days = CALCULATE ( COUNTROWS ( dim_date ), dim_date[is_match_day] = TRUE () )
+
+Budget = 0
