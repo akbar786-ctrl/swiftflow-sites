@@ -7,6 +7,10 @@ Demo: Thursday 24 December 2026. Times are hands-on estimates.
 - Check 1 pass; Check 2: only Northumbria Force supplied Chief Superintendent (16 officer-days) uncosted. Rate left blank on purpose pending manager answer.
 - Data note: some returns have Low > Medium (MD) and Medium > High (PL); offered a data-quality flag.
 
+## Progress (24 Dec)
+- C done: 11 tables, 17 relationships, sort orders, dd/mm/yyyy, 20 measures. Report Report_EURO28 created; Total Cost £169.6m, Uncosted Rows 16 (match SQL).
+- Parked: legacy reconciliation (Layer 1 officers, Layer 2 hours, Layer 3 cost bridge; dashboard excludes Command Team & Planning, Other Resources, Fleet).
+
 ## Manager questions (open)
 - Inspector and above overtime: costed or not? (Northumbria CSupt host rate left blank meanwhile)
 - Command team / other resources scope; budget figure; confirm overlap rule; confirm 10h working day; opportunity cost display; colleague lakehouse access.
