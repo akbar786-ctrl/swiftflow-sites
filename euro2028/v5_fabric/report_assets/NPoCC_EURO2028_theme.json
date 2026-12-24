@@ -1,0 +1,155 @@
+{
+  "name": "NPoCC EURO 2028",
+  "dataColors": [
+    "#012A6E",
+    "#0B7489",
+    "#803E9D",
+    "#477F4E",
+    "#E57311",
+    "#C51D1B",
+    "#80899F",
+    "#011A46",
+    "#4F6FA8",
+    "#5FA9B8",
+    "#B48AC6",
+    "#8DB592"
+  ],
+  "foreground": "#011A46",
+  "foregroundNeutralSecondary": "#4A5670",
+  "background": "#FFFFFF",
+  "backgroundLight": "#EEF3F9",
+  "backgroundNeutral": "#C6D9EA",
+  "tableAccent": "#012A6E",
+  "good": "#477F4E",
+  "neutral": "#E57311",
+  "bad": "#C51D1B",
+  "maximum": "#012A6E",
+  "center": "#C6D9EA",
+  "minimum": "#FFFFFF",
+  "textClasses": {
+    "callout": {
+      "fontSize": 26,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#012A6E"
+    },
+    "title": {
+      "fontSize": 11,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#012A6E"
+    },
+    "header": {
+      "fontSize": 11,
+      "fontFace": "Segoe UI Semibold",
+      "color": "#012A6E"
+    },
+    "label": {
+      "fontSize": 10,
+      "fontFace": "Segoe UI",
+      "color": "#011A46"
+    }
+  },
+  "visualStyles": {
+    "*": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "border": [
+          {
+            "show": false
+          }
+        ],
+        "dropShadow": [
+          {
+            "show": false
+          }
+        ],
+        "title": [
+          {
+            "show": false,
+            "fontColor": {
+              "solid": {
+                "color": "#012A6E"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "page": {
+      "*": {
+        "background": [
+          {
+            "transparency": 0
+          }
+        ],
+        "outspace": [
+          {
+            "color": {
+              "solid": {
+                "color": "#EEF3F9"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "slicer": {
+      "*": {
+        "background": [
+          {
+            "show": false
+          }
+        ],
+        "header": [
+          {
+            "show": false
+          }
+        ],
+        "items": [
+          {
+            "fontColor": {
+              "solid": {
+                "color": "#011A46"
+              }
+            }
+          }
+        ]
+      }
+    },
+    "tableEx": {
+      "*": {
+        "columnHeaders": [
+          {
+            "backColor": {
+              "solid": {
+                "color": "#012A6E"
+              }
+            },
+            "fontColor": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            }
+          }
+        ],
+        "values": [
+          {
+            "backColorPrimary": {
+              "solid": {
+                "color": "#FFFFFF"
+              }
+            },
+            "backColorSecondary": {
+              "solid": {
+                "color": "#EEF3F9"
+              }
+            }
+          }
+        ]
+      }
+    }
+  }
+}
