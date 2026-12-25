@@ -1,0 +1,88 @@
+<!DOCTYPE html>
+<html lang="en"><head><meta charset="utf-8">
+<title>Heavier</title>
+<meta name="claude:search" content="A gym tracker app. It shows your last lift and the weight to beat, counts calories and macros, estimates a meal from a photo of the plate, lines up progress photos for comparison, and imports logs from notes, spreadsheets, health exports and screenshots. Drawn like a chalk blueprint with cut-paper labels. Also called a workout log, lifting diary, calorie counter or fitness tracker.">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Lato:wght@400;700;900&family=Permanent+Marker&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#123a94;--deep:#0b2769;--line:#ffffff17;--ink:#fff;--soft:#d3def8;--paper:#f7f0df;--navy:#221d5c;--yel:#ffd257;--red:#c9402f;--grn:#1f7a5c}
+body[data-tab=food]{--bg:#0d4d32;--deep:#083321;--soft:#cfe8da}
+body[data-tab=photos]{--bg:#6d1022;--deep:#470813;--soft:#f5d3d6}
+body[data-tab=import]{--bg:#1d2a5e;--deep:#121b42;--soft:#d5dbf3}
+*{box-sizing:border-box;min-width:0}
+html,body{height:100%}
+body{margin:0;color:var(--ink);font:16px/1.5 Lato,Carlito,system-ui,sans-serif;overflow-x:clip;background-color:var(--bg);
+ background-image:linear-gradient(var(--line) 1px,transparent 1px),linear-gradient(90deg,var(--line) 1px,transparent 1px),linear-gradient(#ffffff0d 1px,transparent 1px),linear-gradient(90deg,#ffffff0d 1px,transparent 1px);background-size:96px 96px,96px 96px,16px 16px,16px 16px}
+header{display:flex;align-items:center;gap:8px;padding:10px 16px;max-width:760px;margin:auto}
+h1{font:400 24px/1 "Alfa Slab One",Rockwell,serif;margin:0 auto 0 0}
+h2{font:400 24px/1.1 "Alfa Slab One",Rockwell,serif;margin:0 0 12px}
+main{max-width:760px;margin:auto;padding:4px 16px 110px}
+section{margin-top:32px}
+p{margin:0 0 12px}.soft{color:var(--soft)}
+button,input,select,textarea,.file{font:inherit;color:inherit;border-radius:4px}
+button,.file{min-height:44px;border:0;cursor:pointer;padding:8px 14px;background:var(--deep);color:#fff;font-weight:700}
+.file{display:inline-flex;align-items:center;justify-content:center;position:relative;overflow:hidden;text-align:center}
+.file input{position:absolute;inset:0;opacity:0;cursor:pointer;font-size:0}
+button:focus-visible,.file:focus-within,input:focus-visible,select:focus-visible,textarea:focus-visible,summary:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+button:disabled{opacity:.5;cursor:default}
+.go{background:var(--paper);color:var(--navy);font:400 20px/1.2 "Alfa Slab One",Rockwell,serif;padding:14px 20px;width:100%;box-shadow:3px 4px 0 #0005}
+.go:active{transform:translate(2px,3px);box-shadow:1px 1px 0 #0005}
+.quiet{background:none;text-decoration:underline;text-underline-offset:4px;padding-inline:8px}
+input:not([type=file],[type=range],[type=checkbox]),select,textarea{width:100%;min-height:44px;padding:9px 12px;background:var(--deep);border:1.5px solid #ffffff66;font-size:16px}
+::placeholder{color:#ffffffa6}
+label>span{display:block;font-weight:700;margin-bottom:4px}
+input[type=range]{width:100%;height:44px;accent-color:var(--yel)}
+input[type=checkbox]{width:24px;height:24px;accent-color:var(--yel);margin:0}
+.day{display:flex;align-items:center}.day button{background:none;padding:0;width:44px;font-size:22px}.day b{min-width:76px;text-align:center}
+.row button,.row .file{flex:none}
+.row{display:flex;gap:10px;align-items:center}.wrap{display:flex;flex-wrap:wrap;gap:8px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(130px,1fr));gap:12px}
+.mark{font-family:"Permanent Marker","Comic Sans MS",cursive;font-weight:400}
+.slab{font-family:"Alfa Slab One",Rockwell,serif;font-weight:400}
+.tag{display:inline-block;background:var(--paper);color:var(--navy);padding:4px 12px;box-shadow:2px 3px 0 #0005;rotate:-1.5deg}
+.tag.r{background:var(--red);color:#fff;outline:3px solid var(--paper)}.tag.g{background:var(--grn);color:#fff;outline:3px solid var(--paper)}
+nav{position:fixed;inset:auto 0 0;background:var(--paper);display:flex;justify-content:center;padding-bottom:env(safe-area-inset-bottom,0px);z-index:5;box-shadow:0 -3px 0 #0004}
+nav button{flex:1;max-width:190px;background:none;color:var(--navy);border-radius:0;padding:6px 4px;font-size:14px;display:grid;justify-items:center;gap:2px;min-height:58px}
+nav button[aria-current=page]{background:var(--navy);color:#fff}
+nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;stroke-linecap:round;stroke-linejoin:round}
+.pickname{width:100%;display:flex;justify-content:space-between;align-items:center;background:none;padding:0;text-align:left;font:400 clamp(28px,8vw,40px)/1.1 "Alfa Slab One",Rockwell,serif}
+.pickname small{font:700 15px Lato,sans-serif;text-decoration:underline;text-underline-offset:4px;flex:none;margin-left:12px}
+.bar{display:block;width:100%;height:auto;margin:6px 0 0;filter:drop-shadow(3px 5px 0 #0004)}
+.versus{display:grid;grid-template-columns:1fr 1.6fr;gap:12px;align-items:start;border:3px solid #eaf0ff;border-radius:22px 18px 24px 17px/18px 24px 17px 22px;padding:14px 12px;margin:12px 0}
+.versus .mark{font-size:18px}.versus .slab{font-size:clamp(28px,8.5vw,44px);line-height:1.15}
+.now{color:var(--yel);border-left:2px dashed #ffffff55;padding-left:12px}
+.step{display:grid;grid-template-columns:44px 1fr 44px;align-items:center;margin-top:6px}
+.step button{padding:0;font-size:24px;color:var(--yel)}
+.step input:not([type=file],[type=range],[type=checkbox]){background:none;border:0;border-bottom:2px solid var(--yel);border-radius:0;text-align:center;color:var(--yel);font:400 clamp(20px,6.6vw,38px)/1.1 "Alfa Slab One",Rockwell,serif;padding:2px}
+.unit{display:block;text-align:center;font-size:14px;color:var(--soft)}
+.line{display:flex;gap:10px;align-items:center;padding:8px 0;border-bottom:1.5px dashed #ffffff40}.line>:first-child{flex:1}
+.x{background:none;padding:0;width:44px;font-size:20px;flex:none}
+.on{background:var(--paper);color:var(--navy)}
+.ring{display:block;width:min(270px,72vw);margin:0 auto}
+.meter{height:12px;background:var(--deep);border-radius:6px;overflow:hidden}.meter i{display:block;height:100%;background:var(--yel)}
+.plate{position:relative;background:var(--deep);overflow:hidden;margin-bottom:16px}.plate img{display:block;width:100%;max-height:70vh;object-fit:cover}
+.plate .tag{position:absolute;translate:-50% -50%;font-size:15px;white-space:nowrap;padding:2px 9px}
+.scan{position:absolute;inset:0 0 auto;height:4px;background:var(--yel);animation:s 1.8s ease-in-out infinite alternate}@keyframes s{to{top:98%}}
+.week{display:grid;grid-template-columns:repeat(7,1fr);gap:8px;align-items:end;height:130px;position:relative}
+.week div{display:flex;flex-direction:column;justify-content:end;height:100%;text-align:center;font-size:13px}.week i{display:block;background:var(--yel);min-height:2px}
+.stage{display:block;width:100%;max-height:72vh;background:var(--deep);touch-action:pan-y}.mk{touch-action:none;cursor:grab}
+.strip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px}.strip button{flex:none;padding:5px 5px 2px;background:var(--paper);color:var(--navy);font-size:13px}.strip svg{display:block;width:72px;height:96px;background:#ddd}.strip .sel{outline:4px solid var(--yel)}
+.empty{border:3px dashed #ffffff70;border-radius:14px;padding:22px;text-align:center}
+.chart{display:block;width:100%;height:190px;background:var(--paper)}
+#toast{position:fixed;left:50%;translate:-50% 0;bottom:82px;background:var(--paper);color:var(--navy);padding:6px 8px 6px 16px;z-index:9;box-shadow:3px 4px 0 #0006;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);font-weight:700}
+#toast[hidden]{display:none}#toast button{background:none;color:var(--red);text-decoration:underline}
+#note{max-width:760px;margin:auto;padding:0 16px;color:var(--yel)}
+summary{cursor:pointer;min-height:44px;font-weight:700;display:flex;align-items:center}summary::before{content:"+";width:24px;font-size:22px}details[open]>summary::before{content:"–"}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head>
+<body data-tab="lift">
+<header><h1>Heavier</h1>
+<div class="day"><button data-a="day" data-v="-1" aria-label="Previous day">‹</button><b id="dayname"></b><button data-a="day" data-v="1" aria-label="Next day" id="nextday">›</button></div>
+<claude-share></claude-share></header>
+<div id="note" role="status"></div>
+<main id="app"><p class="soft">Opening your log…</p></main>
+<nav id="nav" aria-label="Sections"></nav>
+<div id="toast" role="status" hidden></div>
+<script src="parse.js"></script>
+<script src="app.js"></script>
+</body></html>
