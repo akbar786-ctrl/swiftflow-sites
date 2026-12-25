@@ -1,12 +1,13 @@
 <!DOCTYPE html>
 <html lang="en"><head><meta charset="utf-8">
 <title>Heavier</title>
-<meta name="claude:search" content="A gym tracker app. It shows your last lift and the weight to beat, counts calories and macros, estimates a meal from a photo of the plate, lines up progress photos for comparison, and imports logs from notes, spreadsheets, health exports and screenshots. Drawn like a chalk blueprint with cut-paper labels. Also called a workout log, lifting diary, calorie counter or fitness tracker.">
+<meta name="claude:search" content="A gym tracker app. It shows your last lift and the weight to beat, counts calories and macros, estimates a meal from a photo of the plate, keeps a calendar of past days, lines up progress photos for comparison, and imports logs from notes, spreadsheets, health exports and screenshots. Drawn like a chalk blueprint with cut-paper labels. Also called a workout log, lifting diary, calorie counter or fitness tracker.">
 <meta name="viewport" content="width=device-width,initial-scale=1">
 <link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Alfa+Slab+One&family=Lato:wght@400;700;900&family=Permanent+Marker&display=swap">
 <style>
 :root{color-scheme:dark;--bg:#123a94;--deep:#0b2769;--line:#ffffff17;--ink:#fff;--soft:#d3def8;--paper:#f7f0df;--navy:#221d5c;--yel:#ffd257;--red:#c9402f;--grn:#1f7a5c}
 body[data-tab=food]{--bg:#0d4d32;--deep:#083321;--soft:#cfe8da}
+body[data-tab=history]{--bg:#46306f;--deep:#2c1b4b;--soft:#e2d8f4}
 body[data-tab=photos]{--bg:#6d1022;--deep:#470813;--soft:#f5d3d6}
 body[data-tab=import]{--bg:#1d2a5e;--deep:#121b42;--soft:#d5dbf3}
 *{box-sizing:border-box;min-width:0}
@@ -69,6 +70,12 @@ nav svg{width:24px;height:24px;fill:none;stroke:currentColor;stroke-width:2.2;st
 .strip{display:flex;gap:10px;overflow-x:auto;padding:6px 2px 12px}.strip button{flex:none;padding:5px 5px 2px;background:var(--paper);color:var(--navy);font-size:13px}.strip svg{display:block;width:72px;height:96px;background:#ddd}.strip .sel{outline:4px solid var(--yel)}
 .empty{border:3px dashed #ffffff70;border-radius:14px;padding:22px;text-align:center}
 .chart{display:block;width:100%;height:190px;background:var(--paper)}
+h3{font:400 20px/1.2 "Permanent Marker","Comic Sans MS",cursive;color:var(--yel);margin:24px 0 6px}
+.cal{display:grid;grid-template-columns:repeat(7,minmax(0,1fr));gap:4px;margin-top:14px}.cal b{text-align:center;font-size:13px;color:var(--soft)}
+.cal button{padding:4px 0;min-height:50px;display:flex;flex-direction:column;align-items:center;justify-content:center;gap:4px}.cal button.on{background:var(--paper);color:var(--navy)}.cal [aria-current]{box-shadow:inset 0 0 0 2px var(--yel)}
+.cal button span{display:flex;gap:3px;height:8px}.cal i,.key i{display:inline-block;width:8px;height:8px;border-radius:50%}.key i{margin-left:10px}.key i:first-child{margin:0}.key{margin-top:10px}
+i.l{background:#ffb81c}i.f{background:#4fc08d}i.k{background:#ff7d68}.on i{outline:1px solid var(--navy)}
+.past{background:var(--paper);color:var(--navy);padding:6px 6px 6px 14px;margin-bottom:14px;font-weight:700}.past button{background:var(--navy)}
 #toast{position:fixed;left:50%;translate:-50% 0;bottom:82px;background:var(--paper);color:var(--navy);padding:6px 8px 6px 16px;z-index:9;box-shadow:3px 4px 0 #0006;display:flex;align-items:center;gap:8px;width:max-content;max-width:calc(100vw - 32px);font-weight:700}
 #toast[hidden]{display:none}#toast button{background:none;color:var(--red);text-decoration:underline}
 #note{max-width:760px;margin:auto;padding:0 16px;color:var(--yel)}

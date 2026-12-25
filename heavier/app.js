@@ -13,6 +13,7 @@ const setTxt = s => s.w ? r1(s.w) + ' kg' + (s.r ? ' × ' + s.r : '') : s.r + ' 
 const TABS = {
   lift: ['Lift', '<path d="M2 12h20M5 7v10M8 5v14M16 5v14M19 7v10"/>'],
   food: ['Food', '<circle cx="12" cy="12" r="6"/><path d="M2 4v6M2 10v10M22 4c-2 2-2 6 0 8v8"/>'],
+  history: ['History', '<rect x="3" y="5" width="18" height="16"/><path d="M3 10h18M8 2v5M16 2v5M8 15l3 3 5-5"/>'],
   photos: ['Photos', '<rect x="3" y="3" width="8" height="18"/><rect x="14" y="3" width="8" height="18"/><circle cx="7" cy="9" r="1.6"/><circle cx="18" cy="9" r="1.6"/>'],
   import: ['Import', '<path d="M12 3v12M7 10l5 5 5-5M4 20h16"/>']
 };
@@ -20,7 +21,7 @@ const COMMON = ['Bench press', 'Incline bench press', 'Dumbbell bench press', 'C
 const DEF = { kcal: 2400, protein: 150, inc: 2.5, reps: 8, voice: false };
 
 // S is view state (kept across updates of the page); M holds the saved months; P the photos.
-let S = { tab: 'lift', day: today(), ex: '', w: null, r: null, pick: false, f: {}, a: '', b: '', rest: 0, msg: null };
+let S = { tab: 'lift', day: today(), hday: today(), month: '', ex: '', w: null, r: null, pick: false, f: {}, a: '', b: '', rest: 0, msg: null };
 let M = {}, P = [], C = { ...DEF };
 let store = null, ready = false, sample = null, canSee = false, assets = null, dl = null, tts = null;
 let scan = null, mark = null, imp = null, playing = 0, undo = null, busy = '';
@@ -232,6 +233,7 @@ function fit(p) {
 }
 const url = p => p.url || '/_blob/' + encodeURIComponent(p.asset);
 const img = p => `<image href="${esc(url(p))}" width="${+p.w}" height="${+p.h}" transform="${fit(p)}"/>`;
+const kgForm = d => `<form data-form="kg" data-day="${d}" class="row"><input id="kg" data-f="kg" inputmode="decimal" placeholder="${dayOf(d).kg ? dayOf(d).kg + ' kg logged' : 'Weight in kg'}" aria-label="Body weight in kilograms on ${show(d)}" value="${esc(S.f.kg)}"><button>${dayOf(d).kg ? 'Change' : 'Save'}</button></form>`;
 function photosView() {
   if (mark) return markView();
   const A = P.find(p => p.id === S.a) || P[0], B = P.find(p => p.id === S.b && p !== A) || P.at(-1), cut = num(S.f.cut ?? 50) * 3;
@@ -246,12 +248,28 @@ function photosView() {
   : `<div class="empty"><svg viewBox="0 0 220 150" style="width:min(320px,100%)" aria-hidden="true">${[[18, 20, -5], [84, 23, 2], [150, 27, 5]].map(([x, s, r]) => `<g transform="rotate(${r} ${x + 26} 75)"><rect x="${x}" y="22" width="54" height="100" fill="#f7f0df"/><rect x="${x + 4}" y="26" width="46" height="84" fill="#d8b9a0"/><circle cx="${x + 27}" cy="44" r="9" fill="#221d5c"/><path d="M${x + 27 - s * .7} 62Q${x + 27} 52 ${x + 27 + s * .7} 62L${x + 27 + 10} 110H${x + 17}Z" fill="#221d5c"/></g>`).join('')}<path d="M4 62H216M4 100H216" stroke="#ffd257" stroke-width="2" stroke-dasharray="6 5"/></svg><p style="margin:12px 0 0">You mark your neck and belly button on each photo. Heavier scales and straightens them so only you change, not the camera.</p></div>`}
   <div style="margin-top:20px">${add}</div>
   ${P.length ? `<section><h2>All photos</h2><div class="strip">${P.map(p => `<button data-a="see" data-v="${p.id}" class="${p === B ? 'sel' : ''}"><svg viewBox="0 0 300 400" aria-hidden="true">${img(p)}</svg>${show(p.d, { day: 'numeric', month: 'short' })}</button>`).join('')}</div>${S.f.del === B.id ? `<p>Delete the photo from ${show(B.d)} for good?</p><button data-a="delphoto" data-v="${B.id}" style="background:var(--red)">Delete it</button> <button data-a="askdel" data-v="">Keep it</button>` : `<button class="quiet" data-a="askdel" data-v="${B.id}">Delete ${show(B.d)}</button><button class="quiet" data-a="remark" data-v="${B.id}">Line it up again</button>`}</section>` : ''}
-  <section><h2>Body weight</h2><form data-form="kg" class="row"><input id="kg" data-f="kg" inputmode="decimal" placeholder="${dayOf(S.day).kg ? dayOf(S.day).kg + ' kg logged' : 'Weight in kg'}" aria-label="Body weight in kilograms" value="${esc(S.f.kg)}"><button>Save</button></form>${w.length > 1 ? `<svg class="chart" data-c="kg" style="margin-top:14px" role="img" aria-label="Body weight over time"></svg>` : ''}</section>`;
+  <section><h2>Body weight</h2>${kgForm(S.day)}${w.length > 1 ? `<svg class="chart" data-c="kg" style="margin-top:14px" role="img" aria-label="Body weight over time"></svg>` : ''}</section>`;
 }
 function markView() {
   const r = Math.max(mark.w, mark.h) / 26, dot = (k, n) => { const [x, y] = mark[k], lx = x > mark.w * .45; return `<g class="mk" data-m="${k}" transform="translate(${x} ${y})"><circle r="${r * 1.9}" fill="#0000"/><circle r="${r}" fill="#ffd25755" stroke="#ffd257" stroke-width="${r / 5}"/><circle r="${r / 6}" fill="#fff"/><text x="${lx ? -r * 1.5 : r * 1.5}" y="${r * .4}" text-anchor="${lx ? 'end' : 'start'}" font-size="${r * 1.15}" class="mark" fill="#fff" stroke="#000" stroke-width="${r / 5}" paint-order="stroke">${n}</text></g>`; };
   return `<h2>Drag the two marks into place</h2><p>One on the base of your neck, one on your belly button.</p><svg class="stage" id="markstage" style="touch-action:none" viewBox="0 0 ${mark.w} ${mark.h}"><image href="${esc(url(mark))}" width="${mark.w}" height="${mark.h}"/>${dot('a', 'Neck')}${dot('b', 'Belly button')}</svg>
   <label style="display:block;margin:14px 0"><span>Taken on</span><input type="date" id="pd" max="${today()}" value="${esc(mark.d)}"></label><button class="go" data-a="savephoto" ${busy ? 'disabled' : ''}>${busy || 'Line it up'}</button><button class="quiet" data-a="dropphoto">Cancel</button>`;
+}
+
+/* ---------- history ---------- */
+// Browsing here uses its own day (hday), so the Lift and Food tabs stay on the day being logged.
+function historyView() {
+  const h = S.hday, m = S.month || h.slice(0, 7), first = m + '-01', now = today(), n = new Date(+m.slice(0, 4), +m.slice(5), 0).getDate(), pad = (at(first).getDay() + 6) % 7;
+  const cells = Array.from({ length: n }, (_, i) => { const d = m + '-' + String(i + 1).padStart(2, '0'), has = [['lifted', 'l', lifts(d).some(l => l.sets.length)], ['food', 'f', food(d).length], ['weighed in', 'k', dayOf(d).kg]].filter(x => x[2]);
+    return `<button data-a="hday" data-v="${d}" class="${d === h ? 'on' : ''}" ${d === h ? 'aria-pressed="true"' : ''} ${d === now ? 'aria-current="date"' : ''} ${d > now ? 'disabled' : ''} aria-label="${show(d)}${has.length ? ': ' + has.map(x => x[0]).join(', ') : ''}">${i + 1}<span>${has.map(x => `<i class="${x[1]}"></i>`).join('')}</span></button>`; });
+  const L = lifts(h).filter(l => l.sets.length), F = food(h), kg = dayOf(h).kg;
+  return `<div class="row"><h2 style="flex:1;margin:0;font-size:clamp(22px,7vw,28px)">${at(first).toLocaleDateString('en-GB', { month: 'long', year: 'numeric' })}</h2><button data-a="month" style="width:44px;flex:none" data-v="-1" aria-label="Previous month">‹</button><button data-a="month" style="width:44px;flex:none" data-v="1" aria-label="Next month" ${m >= now.slice(0, 7) ? 'disabled' : ''}>›</button></div>
+  <div class="cal">${['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'].map(x => `<b>${x}</b>`).join('')}${'<span></span>'.repeat(pad)}${cells.join('')}</div>
+  <p class="soft key"><i class="l"></i> Lifted <i class="f"></i> Food <i class="k"></i> Weighed in</p>
+  <section><h2 style="font-size:30px">${h === now ? 'Today' : h === shift(now, -1) ? 'Yesterday' : show(h, { weekday: 'long', day: 'numeric', month: 'long' })}</h2>
+  <h3>Lifts</h3>${L.length ? L.map(l => `<div class="line"><b>${esc(l.ex)}</b><span style="text-align:right">${l.sets.map(setTxt).join('<br>')}</span></div>`).join('') : '<p class="soft">No lifts logged.</p>'}<button class="quiet" data-a="edit" data-v="lift">${L.length ? 'Edit lifts' : 'Add lifts'}</button>
+  <h3>Food</h3>${F.length ? `<p><b class="slab" style="font-size:24px">${Math.round(sum(F, 'k'))} kcal</b><br><span class="soft">${Math.round(sum(F, 'p'))} g protein, ${Math.round(sum(F, 'c'))} g carbs, ${Math.round(sum(F, 'f'))} g fat</span></p>${F.map(x => `<div class="line"><span>${esc(x.n)}</span><b>${Math.round(x.k)}</b></div>`).join('')}` : '<p class="soft">No food logged.</p>'}<button class="quiet" data-a="edit" data-v="food">${F.length ? 'Edit food' : 'Add food'}</button>
+  <h3>Body weight</h3>${kg ? `<p class="slab" style="font-size:24px">${kg} kg</p>` : ''}${kgForm(h)}</section>`;
 }
 
 /* ---------- import ---------- */
@@ -367,10 +385,11 @@ function draw() {
   const open = [...app.querySelectorAll('details[open]')].map(d => $('summary', d).textContent);
   document.body.dataset.tab = S.tab;
   $('#dayname').textContent = S.day === today() ? 'Today' : S.day === shift(today(), -1) ? 'Yesterday' : show(S.day, { day: 'numeric', month: 'short' });
-  $('#nextday').disabled = S.day >= today(); $('.day').style.visibility = S.tab === 'import' ? 'hidden' : '';
+  $('#nextday').disabled = S.day >= today(); $('.day').style.visibility = ['import', 'history'].includes(S.tab) ? 'hidden' : '';
   $('#nav').innerHTML = Object.entries(TABS).map(([k, [n, p]]) => `<button data-a="tab" data-v="${k}" ${k === S.tab ? 'aria-current="page"' : ''}><svg viewBox="0 0 24 24" aria-hidden="true">${p}</svg>${n}</button>`).join('');
   if (!ready && !Object.keys(M).length) { app.innerHTML = '<p class="soft">Opening your log…</p>'; return; }
-  app.innerHTML = { lift: liftView, food: foodView, photos: photosView, import: importView }[S.tab]();
+  app.innerHTML = { lift: liftView, food: foodView, history: historyView, photos: photosView, import: importView }[S.tab]();
+  if (S.day !== today() && ['lift', 'food', 'photos'].includes(S.tab) && !scan && !mark) app.insertAdjacentHTML('afterbegin', `<div class="row past"><span style="flex:1">You are on ${show(S.day)}</span><button data-a="now">Back to today</button></div>`);
   app.querySelectorAll('details').forEach(d => { if (open.includes($('summary', d).textContent)) d.open = true; });
   if (inside) { const n = document.getElementById(id); n?.focus({ preventScroll: true }); try { if (sel) n.setSelectionRange(...sel); } catch {} }
   app.querySelectorAll('.chart').forEach(chart); tick();
@@ -386,13 +405,17 @@ function chart(svg) {
 function tick() { const e = $('#rest'); if (e) { const s = Math.floor((Date.now() - S.rest) / 1000); e.textContent = s > 1200 ? 'a good while' : Math.floor(s / 60) + ':' + String(s % 60).padStart(2, '0'); } }
 setInterval(tick, 1000);
 const cro = new ResizeObserver(() => document.querySelectorAll('.chart').forEach(chart)); cro.observe($('#app').parentElement);
-function go(t) { S.tab = TABS[t] ? t : 'lift'; S.pick = false; stop(); $('#toast').hidden = true; draw(); scrollTo(0, 0); }
+function go(t) { S.tab = TABS[t] ? t : 'lift'; S.pick = false; S.f.kg = ''; stop(); $('#toast').hidden = true; draw(); scrollTo(0, 0); }
 function stop() { clearInterval(playing); playing = 0; }
 const withSets = (d, ex, sets) => { const l = lifts(d).map(q => ({ ex: q.ex, sets: q.sets })); const e = l.find(q => q.ex === ex); if (e) e.sets = sets; else l.push({ ex, sets }); return { [d]: { lifts: l.filter(q => q.sets.length) } }; };
 
 const act = {
   tab: v => { if (location.hash.slice(1) === v) go(v); else location.hash = v; },
   day: v => { const n = shift(S.day, +v); if (n > today()) return; S.day = n; S.msg = null; S.rest = 0; if (S.ex) choose(S.ex); scan = null; draw(); },
+  now: () => act.day(Math.round((at(today()) - at(S.day)) / 864e5)),
+  hday: v => { S.hday = v; S.month = v.slice(0, 7); S.f.kg = ''; draw(); },
+  month: v => { const m = S.month || S.hday.slice(0, 7), t = new Date(+m.slice(0, 4), +m.slice(5) - 1 + +v, 1); S.month = iso(t).slice(0, 7); draw(); },
+  edit: v => { S.day = S.hday; S.msg = null; S.rest = 0; S.ex = ''; act.tab(v); },
   pick: () => { S.pick = !S.pick; S.f.find = ''; draw(); scrollTo(0, 0); },
   ex: v => { choose(v); draw(); scrollTo(0, 0); },
   w: v => { S.w = String(Math.max(0, r1(num(S.w) + v * C.inc))); draw(); },
@@ -454,7 +477,7 @@ addEventListener('submit', e => {
   e.preventDefault(); const f = e.target.dataset.form;
   if (f === 'describe' && S.f.describe?.trim()) estimate(S.f.describe.trim());
   if (f === 'byhand') { if (!ready) return; const x = { id: uid(), n: S.f.fn.trim(), g: 0, k: num(S.f.fk), p: num(S.f.fp), c: num(S.f.fc), f: num(S.f.ff) }; Object.assign(S.f, { fn: '', fk: '', fp: '', fc: '', ff: '' }); put({ [S.day]: { food: [...food(S.day), x] } }); toast('Added.', true); }
-  if (f === 'kg') { const v = num(S.f.kg); if (v > 20 && v < 400) { S.f.kg = ''; put({ [S.day]: { kg: r1(v) } }); toast('Weight saved.', true); } else toast('Enter your weight in kg.'); }
+  if (f === 'kg') { const v = num(S.f.kg); if (v > 20 && v < 400) { S.f.kg = ''; put({ [e.target.dataset.day]: { kg: r1(v) } }); toast('Weight saved.', true); } else toast('Enter your weight in kg.'); }
 });
 let drag = null;
 addEventListener('pointerdown', e => { const g = e.target.closest('.mk'); if (g) { drag = g.dataset.m; e.preventDefault(); } });
@@ -468,7 +491,7 @@ for (const t of ['pointerup', 'pointercancel']) addEventListener(t, () => { drag
 addEventListener('hashchange', () => go(location.hash.slice(1)));
 // Coming back the next day: move on from yesterday's page.
 let opened = today();
-document.addEventListener('visibilitychange', () => { if (!document.hidden && opened !== today()) { if (S.day === opened) { S.day = today(); S.ex = ''; S.msg = null; S.rest = 0; } opened = today(); draw(); } });
+document.addEventListener('visibilitychange', () => { if (!document.hidden && opened !== today()) { if (S.hday === opened) { S.hday = today(); S.month = ''; } if (S.day === opened) { S.day = today(); S.ex = ''; S.msg = null; S.rest = 0; } opened = today(); draw(); } });
 
 const hot = window.claude?.hot;
 hot?.snapshot(() => ({ S }));
